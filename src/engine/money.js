@@ -41,3 +41,13 @@ export function formatCents(cents) {
 export function shareOf(cents, bps) {
   return Number((BigInt(cents) * BigInt(bps)) / 10000n);
 }
+
+/**
+ * Performance in basis points for display, to the nearest hundredth of a percent. A month that missed its
+ * target never shows as meeting it, and any miss shows as less than 100%. Results are decided on the counts.
+ */
+export function performanceBps(good, total, targetBps) {
+  const nearest = Math.floor((good * 20000 + total) / (2 * total));
+  if (good * 10000 < targetBps * total) return Math.min(nearest, targetBps - 1);
+  return good < total ? Math.min(nearest, 9999) : nearest;
+}

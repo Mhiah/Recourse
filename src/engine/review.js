@@ -1,7 +1,7 @@
 import { EngineError } from "./errors.js";
 import { localToUtcMs, parseInstant } from "./calendar.js";
 import { mayHideOutcome, measurePrepared, metThenReopened } from "./clocks.js";
-import { formatCents, shareOf } from "./money.js";
+import { formatCents, performanceBps, shareOf } from "./money.js";
 import { RULE_IDS, prepareVersions, versionAt } from "./versions.js";
 
 export { versionAt };
@@ -110,7 +110,7 @@ function decide(ruleId, tickets, inForce, reopened, hidden) {
     { label: "Met, failed, failed while credits were suspended, unknown", value: `${M}, ${F}, ${S}, ${U}` },
   ];
   if (N) {
-    steps.push({ label: "Performance, giving the supplier the benefit of unknown tickets", value: percent(Math.floor(((M + U) * 10000) / N)) });
+    steps.push({ label: "Performance, giving the supplier the benefit of unknown tickets", value: percent(performanceBps(M + U, N, rule.targetBps)) });
   }
   if (reopened) steps.push({ label: "Met this month, then reopened after it ended", value: `${reopened}` });
   if (hidden.length) steps.push({ label: "Tickets with missing evidence that may belong to this month, treated as met before any credit", value: `${hidden.length}` });
@@ -121,7 +121,7 @@ function decide(ruleId, tickets, inForce, reopened, hidden) {
   return {
     ruleId, metric: rule.metric, priority: rule.priority, result, reason, clause: rule.clause, versionId: version.id,
     counts: { total: N, met: M, failed: F, suspended: S, unknown: U },
-    targetBps: rule.targetBps, performanceBps: N ? Math.floor(((M + U) * 10000) / N) : null,
+    targetBps: rule.targetBps, performanceBps: N ? performanceBps(M + U, N, rule.targetBps) : null,
     creditBps: rule.creditBps, feeCents: version.monthlyFeeCents,
     grossCents: decisive ? gross : 0, dueCents: 0, creditedCents: 0, outstandingCents: 0,
     unverifiedCents: result === "UNVERIFIED" ? gross : 0, suspendedCents: result === "SUSPENDED" ? gross : 0,

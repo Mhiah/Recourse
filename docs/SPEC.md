@@ -78,7 +78,7 @@ Count over tickets whose outcome falls in the month: M met, F failed while credi
 { month, asOf, currency, inProgress: boolean (month not finished at asOf), versionIds: [versions in force during the month],
   findings: [ one per rule id present in any version in force during the month, in id order:
     { id: "<month>:<ruleId>", ruleId, metric, priority, result, reason: string|null, clause, versionId,
-      counts: { total, met, failed, suspended, unknown }, targetBps, performanceBps (floor((M+U)/N*10000), null if N = 0),
+      counts: { total, met, failed, suspended, unknown }, targetBps, performanceBps ((M+U)/N to the nearest basis point, for display only: never at or above the target when it was missed, never 10000 when a ticket failed; null if N = 0),
       creditBps, feeCents, grossCents, dueCents, creditedCents, outstandingCents, unverifiedCents, suspendedCents, capped: boolean,
       decisiveTicket: key|null, creditLineIds: [invoice line ids applied],
       tickets: [ { key, summary, outcome, suspended: boolean, startAt, dueAt, satisfiedAt, outcomeAt, limitMinutes|limitBusinessDays,

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { EngineError } from "./errors.js";
 import { parseInstant } from "./calendar.js";
-import { formatCents } from "./money.js";
+import { formatCents, performanceBps } from "./money.js";
 import { isClause } from "./text.js";
 
 const RULE_NAMES = {
@@ -16,7 +16,7 @@ const tickets = (n) => `${n} ${n === 1 ? "ticket" : "tickets"}`;
 // The performance the claim rests on: only the failures it names count against the supplier.
 function performanceLines(l) {
   const { total, failed, suspended, unknown } = l.counts;
-  const lines = [`Performance was ${percent(Math.floor(((total - failed) * 10000) / total))} against a target of ${percent(l.targetBps)}: ${failed} of ${tickets(total)} missed the limit.`];
+  const lines = [`Performance was ${percent(performanceBps(total - failed, total, l.targetBps))} against a target of ${percent(l.targetBps)}: ${failed} of ${tickets(total)} missed the limit.`];
   if (suspended) lines.push(`Another ${tickets(suspended)} missed it while credits were suspended. They are not claimed and are not counted as misses here.`);
   if (unknown) lines.push(`Records are missing for ${tickets(unknown)}. They are not counted as misses here.`);
   return lines;

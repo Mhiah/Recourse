@@ -43,6 +43,17 @@ function oneRuleTickets({ m, f, s, uo, us }) {
   ];
 }
 
+// Tries every basis point and keeps the closest one the spec allows.
+function shownPerformance(good, n, target) {
+  let best = 0;
+  for (let bps = 0; bps <= 10000; bps++) {
+    if (good * 10000 < target * n && bps >= target) break;
+    if (good < n && bps === 10000) break;
+    if (Math.abs(bps * n - good * 10000) <= Math.abs(best * n - good * 10000)) best = bps;
+  }
+  return best;
+}
+
 test('one rule: every count of met, failed, suspended and unknown', () => {
   let cases = 0;
   const range = [0, 1, 2, 3];
@@ -64,7 +75,7 @@ test('one rule: every count of met, failed, suspended and unknown', () => {
         gross: got.grossCents, due: got.dueCents, outstanding: got.outstandingCents, unverified: got.unverifiedCents, suspended: got.suspendedCents,
       }, {
         result: want.result, decisive: want.decisive, counts: { total: n, met: m, failed: f, suspended: s, unknown: uo + us },
-        performance: n ? Math.floor(((m + uo + us) * 10000) / n) : null,
+        performance: n ? shownPerformance(m + uo + us, n, target) : null,
         gross: when('CREDIT_DUE'), due: when('CREDIT_DUE'), outstanding: when('CREDIT_DUE'), unverified: when('UNVERIFIED'), suspended: when('SUSPENDED'),
       }, name);
       cases += 1;

@@ -18,7 +18,7 @@ test("versionAt changes at local midnight", () => {
 test("at target is met, below target is a credit", () => {
   assert.equal(first([...many(19, met), failed()]).result, "MET");
   const f = first([...many(18, met), failed()]);
-  assert.deepEqual([f.result, f.grossCents, f.outstandingCents, f.performanceBps], ["CREDIT_DUE", 50000, 50000, 9473]);
+  assert.deepEqual([f.result, f.grossCents, f.outstandingCents, f.performanceBps], ["CREDIT_DUE", 50000, 50000, 9474]);
   assert.deepEqual(f.counts, { total: 19, met: 18, failed: 1, suspended: 0, unknown: 0 });
 });
 
