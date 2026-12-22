@@ -1,21 +1,28 @@
-// Compares the engine and the naive control with the answer key.
-//   node bench/run.js [--months 1000] [--seed 1] [--year]
+// Compares the engine and two controls with the answer key.
+//   node bench/run.js [--months 1000] [--seed 1] [--year] [--save name]
 // Seeds run from --seed upwards. --year adds twelve months of one supplier;
 // use --months 0 --year for the year alone.
+// --save also writes bench/results/<name>.json, and refuses to replace a file.
 // Exit code: 0 pass, 1 differences found, 2 engine not available.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { generateMonth, generateYear, TAGS } from './generator.js';
-import { controlReview } from './control.js';
+import { carefulReview, controlReview } from './control.js';
 
 const { values } = parseArgs({
-  options: { months: { type: 'string', default: '1000' }, seed: { type: 'string', default: '1' }, year: { type: 'boolean', default: false } },
+  options: { months: { type: 'string', default: '1000' }, seed: { type: 'string', default: '1' }, year: { type: 'boolean', default: false }, save: { type: 'string' } },
 });
 const months = Number(values.months);
 const seed = Number(values.seed);
 if (!Number.isInteger(months) || months < 0 || !Number.isInteger(seed) || months + Number(values.year) === 0) {
   console.error('Usage: node bench/run.js [--months N] [--seed S] [--year]');
+  process.exit(1);
+}
+
+const saveTo = values.save && new URL(`./results/${values.save}.json`, import.meta.url);
+if (saveTo && (!/^[\w-]+$/.test(values.save) || existsSync(saveTo))) {
+  console.error(`Cannot save as "${values.save}": use a new name of letters, digits and hyphens`);
   process.exit(1);
 }
 
@@ -34,7 +41,7 @@ const blankScore = () => ({
   crashes: 0, otherDifferences: 0, runtimeMs: 0, failures: [],
 });
 
-const DETAIL = ['clause', 'dueCents', 'creditedCents', 'outstandingCents', 'unverifiedCents', 'suspendedCents', 'grossCents'];
+const DETAIL = ['clause', 'decisiveTicket', 'dueCents', 'creditedCents', 'outstandingCents', 'unverifiedCents', 'suspendedCents', 'grossCents'];
 const TOTALS = ['capCents', 'dueCents', 'unverifiedCents', 'suspendedCents', 'unmatchedCreditCents'];
 
 function engineAnswer(input) {
@@ -98,6 +105,7 @@ const cases = function* () {
 const startedAt = new Date();
 const engine = reviewMonth ? blankScore() : null;
 const control = blankScore();
+const strongerControl = blankScore();
 const coverage = Object.fromEntries(TAGS.map((t) => [t, 0]));
 const answers = {};
 let tickets = 0;
@@ -109,6 +117,7 @@ for (const [name, c] of cases()) {
   for (const x of Object.values(c.key.perRule)) answers[x.result] = (answers[x.result] ?? 0) + 1;
   if (engine) score(engine, engineAnswer, c, name, true);
   score(control, controlReview, c, name, false);
+  score(strongerControl, carefulReview, c, name, false);
 }
 
 let commit = null;
@@ -119,11 +128,11 @@ try {
 } catch { /* not a repository yet, or no commits */ }
 
 const passed = Boolean(engine) && !engine.failures.length;
-for (const s of [engine, control]) if (s) s.runtimeMs = Math.round(s.runtimeMs);
+for (const s of [engine, control, strongerControl]) if (s) s.runtimeMs = Math.round(s.runtimeMs);
 const record = {
   startedAt: startedAt.toISOString(), runtimeMs: Date.now() - startedAt.getTime(), commit, node: process.version,
   seeds: months ? { first: seed, last: seed + months - 1 } : null, yearSeed: values.year ? seed : null,
-  tickets, correctClaimCents, passed, engineError, engine, control, coverage, answers,
+  tickets, correctClaimCents, passed, engineError, engine, control, strongerControl, coverage, answers,
 };
 const folder = new URL('./results/', import.meta.url);
 mkdirSync(folder, { recursive: true });
@@ -131,10 +140,12 @@ const text = `${JSON.stringify(record, null, 2)}\n`;
 writeFileSync(new URL('latest.json', folder), text);
 writeFileSync(new URL(`run-${record.startedAt.replace(/[:.]/g, '-')}.json`, folder), text);
 
+if (values.save) writeFileSync(saveTo, text, { flag: 'wx' });
+
 const money = (cents) => (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2 });
-const line = (label, pick) => [label, engine ? pick(engine) : 'not run', pick(control)].map((x, i) => String(x)[i ? 'padStart' : 'padEnd'](i ? 18 : 34)).join('');
+const line = (label, pick) => [label, engine ? pick(engine) : 'not run', pick(control), pick(strongerControl)].map((x, i) => String(x)[i ? 'padStart' : 'padEnd'](i ? 18 : 34)).join('');
 console.log(`${control.months} months, ${tickets} tickets, correct claims ${money(correctClaimCents)}\n`);
-console.log(`${''.padEnd(34)}${'Engine'.padStart(18)}${'Control'.padStart(18)}`);
+console.log(`${''.padEnd(34)}${'Engine'.padStart(18)}${'Control'.padStart(18)}${'Stronger control'.padStart(18)}`);
 console.log(line('Wrong claims (too high), months', (s) => s.wrongClaims));
 console.log(line('Missed credits (too low), months', (s) => s.missedCredits));
 console.log(line('Total dollar error', (s) => money(s.dollarErrorCents)));

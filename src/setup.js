@@ -1,9 +1,11 @@
 // The contract and invoices a project uses.
 import { AppError } from "./errors.js";
-import { sourcesFor, usesSample } from "./config.js";
+import { cutOffRun, sourcesFor, usesSample } from "./config.js";
 import { requireAdmin, requirePerson, requireView } from "./access.js";
 import { findPages, readContractPage } from "./confluence/pages.js";
 import { parseInvoiceCsv } from "./engine/index.js";
+import { whileLocked } from "./lock.js";
+import { takeStray } from "./sample/stray.js";
 
 /** What is saved when a person confirms the terms on a page. */
 export function contractRecord({ page, sha256, versions }, person, now, isSample) {
@@ -53,10 +55,15 @@ export async function confirmContract(app, project, who, { pageId, pageVersion, 
     throw new AppError("PAGE_CHANGED", "The page has changed since you read it. Read the terms again, check them, then confirm.");
   }
   if (read.errors.length) throw new AppError("BAD_CONTRACT", read.errors[0]);
-  const config = await app.store.config(project.id);
-  config.contract = contractRecord(read, person, app.now(), read.page.id === config.sample?.pageId);
-  await app.store.saveConfig(project.id, config);
-  return describeSetup(app, project);
+  return whileLocked(app, project, async () => {
+    const config = await app.store.config(project.id);
+    // A sample run that was cut off can have left tickets this app has no record of. They are
+    // found first, so made-up tickets are never counted against a real contract.
+    if (cutOffRun(config)) await takeStray(app, project, config.sample);
+    config.contract = contractRecord(read, person, app.now(), read.page.id === config.sample?.pageId);
+    await app.store.saveConfig(project.id, config);
+    return describeSetup(app, project);
+  });
 }
 
 const idsOf = (source) => source.id.split(", ");
@@ -68,7 +75,12 @@ const idsOf = (source) => source.id.split(", ");
  */
 export async function importInvoice(app, project, who, { csv }) {
   await requireAdmin(app, who, project.id);
+  const person = await requirePerson(app, who);
   const parsed = parseInvoiceCsv(csv);
+  return whileLocked(app, project, () => addInvoice(app, project, person, parsed));
+}
+
+async function addInvoice(app, project, person, parsed) {
   const config = await app.store.config(project.id);
   const sample = usesSample(config);
   const newIds = new Set(idsOf(parsed));
@@ -78,7 +90,9 @@ export async function importInvoice(app, project, who, { csv }) {
   }
 
   const changed = new Map();
-  const saved = new Map((await app.store.invoices(project.id)).map(({ month, sources }) => [month, sources]));
+  // The list says which months there are. Each one is then read by its key, which is always current.
+  const months = new Set([...(await app.store.invoices(project.id)).map((x) => x.month), ...parsed.lines.map((l) => l.month)]);
+  const saved = new Map(await Promise.all([...months].map(async (month) => [month, await app.store.invoice(project.id, month)])));
   for (const [month, sources] of saved) {
     const kept = sources.filter((s) => {
       if (s.sample !== sample || !idsOf(s).some((id) => newIds.has(id))) return true;
@@ -91,7 +105,10 @@ export async function importInvoice(app, project, who, { csv }) {
     if (kept.length !== sources.length) changed.set(month, kept);
   }
   for (const month of new Set(parsed.lines.map((l) => l.month))) {
-    const source = { id: parsed.id, currency: parsed.currency, sample, lines: parsed.lines.filter((l) => l.month === month) };
+    const source = {
+      id: parsed.id, currency: parsed.currency, sample, lines: parsed.lines.filter((l) => l.month === month),
+      importedBy: person.name, importedById: person.accountId, importedAt: app.now().toISOString(),
+    };
     changed.set(month, [...(changed.get(month) ?? saved.get(month) ?? []), source]);
   }
   if (changed.size > 25) throw new AppError("TOO_LARGE", "The file covers too many months. Import at most 25 at a time. Nothing was imported.");

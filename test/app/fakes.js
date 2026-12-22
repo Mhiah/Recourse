@@ -31,7 +31,7 @@ export class FakeJira {
     this.fields = { 10: this.standardFields() };
     this.pageSize = 100;
     this.calls = [];
-    this.fail = null; // (method, path, body) => response to send instead
+    this.fail = null; // (method, path, body) => response to send instead, or it can throw
     this.next = 1;
   }
   standardFields() {
@@ -120,7 +120,7 @@ export class FakeJira {
     const one = /^GET issue\/(\d+)$/.exec(route);
     if (one) {
       const issue = this.issues.get(one[1]);
-      return issue && this.sees(issue) ? reply(200, this.shape(issue, q.get("fields").split(","), q.get("properties").split(","))) : reply(404, {});
+      return issue && this.sees(issue) ? reply(200, this.shape(issue, q.get("fields").split(","), q.get("properties")?.split(","))) : reply(404, {});
     }
     throw new Error(`The fake Jira has no ${route}`);
   };
@@ -157,6 +157,8 @@ export class FakeConfluence {
     const url = new URL(path, "https://confluence.test");
     const q = url.searchParams;
     this.calls.push({ method, path, body: data });
+    const instead = this.fail?.(method, path);
+    if (instead) return reply(instead.status, instead.data);
     if (!this.connected) return reply(403, {});
     const route = `${method} ${url.pathname}`;
     if (route === "GET /wiki/api/v2/spaces") return reply(200, { results: this.spaces });
@@ -225,7 +227,7 @@ export async function world() {
   const app = {
     jira: client(jira.request, "Jira"), confluence: client(confluence.request, "Confluence"),
     store: createStore(storageFrom(kvs, (value) => ({ condition: "BEGINS_WITH", values: [value] }))),
-    now: () => new Date(w.time), pageUrl: async (p) => `https://site.test/jira/software/projects/${p.key}/apps/a/e`,
+    now: () => new Date(w.time), timeLeft: () => w.timeLeft?.() ?? 25000, pageUrl: async (p) => `https://site.test/jira/software/projects/${p.key}/apps/a/e`,
   };
   const resolvers = createResolvers(app);
   const actions = createActions(app);

@@ -1,5 +1,6 @@
 import { EngineError } from "./errors.js";
 import { assertTimeZone, clockMinutes, isDate, localDate, localToUtcMs } from "./calendar.js";
+import { isClause } from "./text.js";
 
 export const RULE_IDS = ["P1_RESPONSE", "P2_RESPONSE", "P1_RESOLUTION", "P2_RESOLUTION", "RCA"];
 
@@ -9,7 +10,7 @@ const fail = (code, message) => { throw new EngineError(code, message); };
 
 function checkInt(value, min, max, code, what) {
   if (!Number.isSafeInteger(value) || value < min || value > max) {
-    fail(code, `${what} must be a whole number${max === 10000 ? " of basis points from 0 to 10000" : ""}, got ${value}`);
+    fail(code, `${what} must be a whole number${code === "BAD_PERCENT" ? " of basis points from 0 to 10000" : ` of ${min} or more`}, got ${value}`);
   }
 }
 
@@ -20,7 +21,7 @@ export function checkVersion(v) {
   if (typeof v.id !== "string" || !v.id) fail("BAD_VERSION", `${name} has no id`);
   if (!isDate(v.effectiveFrom)) fail("BAD_DATE", `${name}: effective date "${v.effectiveFrom}" is not a valid date`);
   assertTimeZone(v.timeZone);
-  if (typeof v.currency !== "string" || !v.currency) fail("BAD_CURRENCY", `${name} has no currency`);
+  if (typeof v.currency !== "string" || !/^[A-Z]{3}$/.test(v.currency)) fail("BAD_CURRENCY", `${name}: the currency must be a three-letter code`);
   const h = v.businessHours;
   if (!h || !Array.isArray(h.days) || !h.days.length || h.days.some((d) => !Number.isInteger(d) || d < 1 || d > 7)
     || !(clockMinutes(h.start) < clockMinutes(h.end))) {
@@ -33,13 +34,16 @@ export function checkVersion(v) {
   if (typeof v.pauseOnCustomerWait !== "boolean") fail("BAD_VERSION", `${name}: the customer wait setting must be true or false`);
   if (!Array.isArray(v.suspensions)) fail("BAD_VERSION", `${name} has no suspension list`);
   for (const s of v.suspensions) {
+    if (!s || typeof s !== "object") fail("BAD_VERSION", `${name}: a suspension is empty`);
     if (!isDate(s.from) || !isDate(s.to) || s.from > s.to) {
       fail("BAD_DATE", `${name}: suspension "${s.from}" to "${s.to}" is not a valid date range`);
     }
+    if (!isClause(s.clause)) fail("BAD_RULE", `${name}: the suspension from ${s.from} has no clause`);
   }
   if (!Array.isArray(v.rules)) fail("BAD_RULE", `${name} has no rules`);
   const seen = new Set();
   for (const r of v.rules) {
+    if (!r || typeof r !== "object") fail("BAD_RULE", `${name}: a rule is empty`);
     const what = `${name}, rule ${r.id}`;
     if (seen.has(r.id)) fail("DUPLICATE_RULE", `${name} has rule ${r.id} more than once`);
     seen.add(r.id);
@@ -47,6 +51,7 @@ export function checkVersion(v) {
       || !["response", "resolution", "rca"].includes(r.metric) || ruleIdFor(r.metric, r.priority) !== r.id) {
       fail("BAD_RULE", `${what}: id, metric and priority do not agree`);
     }
+    if (!isClause(r.clause)) fail("BAD_RULE", `${what} has no clause`);
     if (r.metric === "rca") checkInt(r.limitBusinessDays, 1, 10000, "BAD_RULE", `${what}: limit in business days`);
     else {
       checkInt(r.limitMinutes, 1, 1e8, "BAD_RULE", `${what}: limit in minutes`);

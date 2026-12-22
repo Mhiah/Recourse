@@ -123,22 +123,15 @@ export function noNewFailures(before, after) {
   return [...failedTickets(after)].filter((id) => !known.has(id)).map((id) => `${id} became FAILED when evidence was removed`);
 }
 
-// Per rule, a claim can only grow with missing evidence if tickets left the
-// count (an unknown ticket is dated at creation, so it can move to another
-// month) or if another contract version became decisive. This says whether a
-// pair of reviews is free of both, so that the amounts can be compared.
-export function comparable(input, before, after) {
-  return input.versions.length === 1
-    && before.findings.every((f, i) => after.findings[i].counts.total >= f.counts.total);
-}
-
-export function claimNotIncreased(input, before, after) {
-  if (!comparable(input, before, after)) return [];
+// Core rule 3: whatever evidence goes missing, no credit and no claim may grow.
+// This has no exceptions: any version, any month, any ticket.
+export function claimNotIncreased(before, after) {
   const problems = [];
   before.findings.forEach((f, i) => {
     const g = after.findings[i];
     if (g.grossCents > f.grossCents) problems.push(`${f.id}: gross rose from ${f.grossCents} to ${g.grossCents}`);
   });
+  if (after.totals.dueCents > before.totals.dueCents) problems.push(`due rose from ${before.totals.dueCents} to ${after.totals.dueCents}`);
   if (after.totals.outstandingCents > before.totals.outstandingCents) {
     problems.push(`outstanding rose from ${before.totals.outstandingCents} to ${after.totals.outstandingCents}`);
   }

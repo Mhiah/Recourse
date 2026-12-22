@@ -83,9 +83,11 @@ export function toTicket(issue, histories, statuses, readFully) {
     else complete = false;
   }
 
-  // A label counts from when it was first added, as long as it is still there.
+  // A label counts from when it was first added, as long as it is still there. With a gap in
+  // the history nobody can say when that was, or when the ticket was resolved, so the report
+  // is then left as unknown instead of late or missing.
   const labelItems = itemsFor("labels");
-  for (const label of fields.labels ?? []) {
+  for (const label of complete ? fields.labels ?? [] : []) {
     const type = RCA_LABELS[String(label).toLowerCase()];
     if (!type) continue;
     const added = labelItems.find((i) => labelsOf(newText(i)).includes(label) && !labelsOf(i.fromString).includes(label));

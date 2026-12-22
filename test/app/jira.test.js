@@ -77,7 +77,7 @@ test("a history that cannot be read in full gives unverified tickets", async () 
   w.jira.pageSize = 1;
   const failed = (await w.call("getReview", { month: "2026-01" })).review.findings[0];
   assert.equal(failed.counts.failed, 1);
-  w.jira.fail = (method, path, body) => (path.endsWith("changelog/bulkfetch") && body.nextPageToken ? { status: 400, data: {} } : null);
+  w.jira.fail = (method, path, body) => (path.endsWith("changelog/bulkfetch") && body.nextPageToken ? { status: 403, data: {} } : null);
   const unsure = (await w.call("getReview", { month: "2026-01" })).review.findings[0];
   assert.deepEqual([unsure.counts.failed, unsure.counts.unknown, unsure.result], [0, 1, "UNVERIFIED"]);
 });

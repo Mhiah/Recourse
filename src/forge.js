@@ -15,6 +15,7 @@ const app = {
   confluence: client((path, options) => asUser().requestConfluence(assumeTrustedRoute(path), options), "Confluence"),
   store: createStore(storageFrom(kvs, WhereConditions.beginsWith)),
   now: () => new Date(),
+  timeLeft: () => getAppContext().invocationRemainingTimeInMillis(),
   pageUrl,
 };
 

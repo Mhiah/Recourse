@@ -8,6 +8,7 @@
     "test": "node --test \"test/**/*.test.js\"",
     "bench": "node bench/run.js",
     "build": "node scripts/build.mjs",
+    "deploy": "npm run build && forge deploy",
     "test:app": "node --test \"test/app/**/*.test.js\""
   },
   "dependencies": {

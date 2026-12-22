@@ -66,15 +66,18 @@ test('missing evidence never creates a failure or a larger claim', () => {
     const before = reviewMonth(input);
     return [markIncomplete, eraseHistory].flatMap((remove) => {
       const after = reviewMonth(remove(input, seed));
-      if (before.totals.outstandingCents > 0 && is.comparable(input, before, after)) compared += 1;
-      return [...is.noNewFailures(before, after), ...is.claimNotIncreased(input, before, after)];
+      if (before.totals.outstandingCents > 0) compared += 1;
+      return [...is.noNewFailures(before, after), ...is.claimNotIncreased(before, after)];
     });
   });
   assert.ok(compared >= CASES / 100, `only ${compared} claims were compared`);
 });
 
-test('removing the root cause report records never creates a failure', () => {
-  fuzz((input, seed) => is.noNewFailures(reviewMonth(input), reviewMonth(eraseRca(input, seed))));
+test('removing the root cause report records never creates a failure or a larger claim', () => {
+  fuzz((input, seed) => {
+    const [before, after] = [reviewMonth(input), reviewMonth(eraseRca(input, seed))];
+    return [...is.noNewFailures(before, after), ...is.claimNotIncreased(before, after)];
+  });
 });
 
 test('input order does not change results or money', () => {

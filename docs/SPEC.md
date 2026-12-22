@@ -43,11 +43,11 @@ All percentages are integer basis points (9500 = 95%).
 - The **due instant** is when the counted time reaches the limit. Finishing at or before it is met (`<=`).
 - A failure is final: later resolution or a lowered priority does not undo it.
 - **Changed priority**: severity order P1 > P2 > P3 > P4. The clock for priority p starts the first moment the ticket was at p or more severe. Walk the ticket's priority periods in time order: in a period at priority p, use rule p; the first thing to happen inside the period, satisfied or due, decides the outcome for that metric. If the due instant for p was already passed when the period began, it fails at the start of the period. Satisfied during a period with no rule means not measured. So each ticket is counted at most once per metric.
-- **RCA**: applies when the ticket's priority at its final resolution equals the rule's priority. Due at the close of business on the Nth business day after the local resolution date (the resolution day itself never counts). `rca_delivered` at or before due = met; delivered later = failed; `rca_not_delivered` recorded and due passed = failed; neither recorded and due passed = UNKNOWN; not yet due = pending.
+- **RCA**: applies when the ticket's priority at its final resolution equals the rule's priority (clarification 12 says which resolution decides after a reopening). Due at the close of business on the Nth business day after the local resolution date (the resolution day itself never counts). `rca_delivered` at or before due = met; delivered later = failed; `rca_not_delivered` recorded and due passed = failed; neither recorded and due passed = UNKNOWN; not yet due = pending.
 
 ## Outcome of a ticket under a rule: `MET | FAILED | UNKNOWN | PENDING | NOT_MEASURED`
 
-- `UNKNOWN` when evidence is missing: `historyComplete` is false, or `priority` is null. Missing evidence is never a failure. An unknown ticket with a null priority or incomplete history counts once under each response/resolution rule that could apply: its known priority's rules, or both P1 and P2 rules when priority is null. For RCA, an incomplete history or null priority gives no RCA measurement unless the ticket has a recorded resolution and known priority, in which case apply the RCA rules above as normal.
+- `UNKNOWN` when evidence is missing: `historyComplete` is false, or `priority` is null. Missing evidence is never a failure. An unknown ticket with a null priority or incomplete history counts once under each response/resolution rule that could apply: its known priority's rules, or both P1 and P2 rules when priority is null. For RCA, an incomplete history or null priority gives no RCA measurement unless the ticket has a recorded resolution and known priority, in which case apply the RCA rules above, except that a failure becomes `UNKNOWN` when the history is incomplete.
 - `outcomeAt`: MET = the satisfied instant; FAILED = the due instant (or period start, above); UNKNOWN = `createdAt` (for RCA, the due instant).
 - `PENDING`: not satisfied, and the due instant is after `asOf`. Not counted.
 - A ticket belongs to the month containing `outcomeAt` in the time zone of the version in force at that moment. So a ticket opened on the 31st and due on the 1st counts in the next month. Outcomes before the first version are not measured.
@@ -112,11 +112,25 @@ Added when the engine, the answer key and the tests were compared. Each settles 
 5. **`totals.unmatchedCreditCents`** is the size of the month's credit lines that no due credit could absorb.
 6. **Ties.** Failures at the same instant are taken in text order of ticket key.
 7. **No clock rule.** If no version, or a version without the rule, is in force when the clock starts, the ticket is not measured for that rule.
-8. **RCA version.** The clock version is the one in force at the final resolution. A report delivered before the final resolution (for example before a reopening) is met.
+8. **RCA version.** The clock version is the one in force at the resolution that decides (clarification 12). A report delivered before the final resolution (for example before a reopening) is met.
 9. **`initialStatus` other than `new`** counts as responded at `createdAt`.
 10. **An invoice with no lines for the review month** is still a supplied invoice: nothing was credited. Only `null` means missing. The app should warn when the invoice has no line for the month.
 11. **Step 2 without unknown tickets.** Step 2 uses the latest target, so a failure under an earlier, looser target can give `UNVERIFIED` with no unknown ticket. Nothing is claimed.
 
-## Known limit
+Added after review. Reasons are in `docs/RECONCILIATION.md`, second review.
 
-An unknown ticket is dated at `createdAt` and counted under its known priority. If its real outcome was a met one in another month, or under another priority after a change, losing its history takes it out of N, and a small month can fall below target. So missing evidence can raise a claim in that case. See `docs/RECONCILIATION.md`.
+12. **Which resolution decides an RCA.** Every `resolved` status starts a new report clock, also when it follows another `resolved` (Resolved, then Closed). Take them in time order. The first one settled before the next status event decides for good: the report was delivered by its due instant, or the due instant had passed and a late or missing report was already on record. If none was settled, the last resolution decides, and an open ticket has no RCA outcome. So a failure that could be claimed stays in its month and cannot be claimed again.
+13. **RCA with an incomplete history.** A lost reopening could have moved the due date, so a failure is `UNKNOWN`. A report delivered in time is still met.
+14. **Reopened after the month ended.** If a ticket was resolved within its limit in the review month and reopened only after that month, its outcome belongs elsewhere, but the decisive failure is looked for with N + the number of such tickets. If there is a decisive failure only without them, the result is `UNVERIFIED`, reason `REOPENED_LATER`. Reopening a met ticket can therefore never create a claim for a finished month.
+15. **A day that closes at 24:00.** What falls due at that close is judged (month, version, suspension) by the day that closed. `outcomeAt` still shows the instant.
+16. **Clock changes.** Business time is every instant whose local time is inside business hours. A skipped hour counts nothing and a repeated hour counts twice.
+17. **A limit used up exactly at closing time.** The due instant is that closing time, as stated under Clocks, so finishing the same evening is late although no counted time passed. The ticket's reason says so.
+18. **Nothing to earn.** A missed target with a 0% credit or a zero fee is `CREDIT_DUE` with 0 and reason `NO_AMOUNT`. With the cap used up the reason is `CAP_REACHED`.
+19. **Refused input.** Besides the above: a rule or suspension whose clause has no visible letter or digit, a ticket without an `events` list or a true or false `historyComplete`, a control character in a ticket key or clause, an invoice without a currency.
+20. **Claims.** A claim moves only if its total is a positive whole number equal to the sum of its lines, and every line has a clause, a version and a failed ticket. What was approved is hashed (`approvedSha256`) and may not change later. The letter's performance counts only the failures it names; suspended failures and missing records are stated beside it.
+21. **Missing evidence can never raise a claim.** A ticket created before the month ended may belong to the month although it is not counted there, if its history is incomplete, its priority is not recorded, or (RCA only) it was resolved as a P1 and no report is on record. The decisive failure is looked for with N plus all such tickets, as if they had been met. If a credit exists only without them, the result is `UNVERIFIED`, reason `EVIDENCE_MISSING`. If any evidence is missing and an earlier version in force that month would have given a smaller credit, the result is also `UNVERIFIED`. If any evidence is missing, the cap is the smallest across all versions in force in the month. Each finding lists the keys in `hiddenTickets`.
+
+## Known limits
+
+- An invoice credit that is later reversed on the invoice counts as two credits, because a credit's size is its absolute value. This can only claim too little.
+- Clarification 21 is strict on purpose. A real credit is held back as `UNVERIFIED` until the missing records are found.

@@ -12,6 +12,15 @@ export function path(parts, ...values) {
 
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
+// Forge itself can refuse a call, for example for a product that is not connected. It throws
+// then, so this turns the error into the answer it stands for. Any other error goes on,
+// including the one that makes Forge ask for consent.
+function refusedByForge(error, product) {
+  if (error?.name !== "PROXY_ERR") throw error;
+  console.error(`Forge refused a call to ${product}: ${error.status} ${error.errorCode}`);
+  return { status: Number(error.status) || 502, json: async () => null };
+}
+
 /**
  * Wraps a fetcher `(path, { method, headers, body }) => response` for one product.
  * The result is `send(method, path, { body, again })` giving { status, data }.
@@ -24,7 +33,7 @@ export function client(request, product) {
         method,
         headers: { Accept: "application/json", ...(body && { "Content-Type": "application/json" }) },
         ...(body && { body: JSON.stringify(body) }),
-      });
+      }).catch((error) => refusedByForge(error, product));
       const { status } = response;
       if (again && attempt === 1 && (status === 429 || status >= 500)) {
         const wait = Number(response.headers?.get?.("Retry-After") ?? 1);
@@ -48,9 +57,14 @@ export function expectOk(result, what) {
   throw new AppError("UPSTREAM", `${what} could not be read (status ${result.status}). Try again.`);
 }
 
-/** A time budget shared by many calls. `run(promise)` rejects once it is used up. */
-export function budget(ms, message) {
-  const until = Date.now() + ms;
+const SPARE = 4000; // kept back for what comes after the reading, such as saving
+
+/**
+ * A time budget shared by many calls. `run(work)` rejects once it is used up. It never runs
+ * past the moment Forge would stop the function, so the person gets a proper message.
+ */
+export function budget(app, message, most = 20000) {
+  const until = Date.now() + Math.min(most, app.timeLeft() - SPARE);
   return {
     async run(work) {
       const left = until - Date.now();

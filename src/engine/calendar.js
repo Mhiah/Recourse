@@ -142,14 +142,38 @@ function openings(cal) {
   return cache;
 }
 
-// [open, close] in UTC ms for a local day number, or null on a closed day.
+// The instant the clocks change inside [fromMs, toMs), or null.
+function changeBetween(fromMs, toMs, tz) {
+  for (let day = Math.floor(fromMs / DAY); day * DAY < toMs; day++) {
+    offsetAt(day * DAY, tz);
+    const { before, after, at } = zoneOf(tz).days.get(day);
+    if (before !== after && at >= fromMs && at < toMs) return at;
+  }
+  return null;
+}
+
+// Open stretches of one local day: every instant whose local time is inside
+// business hours. One stretch, unless the clocks change during the day.
+function stretchesOf(day, { tz, start, end }) {
+  const wall = day * DAY;
+  const from = wallToUtc(wall, tz);
+  const to = wallToUtc(wall + DAY, tz);
+  const change = changeBetween(from, to, tz);
+  if (change === null) return [[wallToUtc(wall + start, tz), wallToUtc(wall + end, tz)]];
+  const [early, late] = [offsetAt(change - 1, tz), offsetAt(change, tz)];
+  const first = [Math.max(from, wall + start - early), Math.min(change, wall + end - early)];
+  const second = [Math.max(change, wall + start - late), Math.min(to, wall + end - late)];
+  if (first[0] < first[1] && first[1] === second[0] && second[0] < second[1]) return [[first[0], second[1]]];
+  return [first, second].filter(([a, b]) => a < b);
+}
+
+// Open stretches in UTC ms for a local day number, or null on a closed day.
 function windowOf(cache, day) {
   let w = cache.windows.get(day);
   if (w === undefined) {
     const weekday = ((((day + 3) % 7) + 7) % 7) + 1; // 1970-01-01 was a Thursday
-    w = cache.days.has(weekday) && !cache.holidays.has(day)
-      ? [wallToUtc(day * DAY + cache.start, cache.tz), wallToUtc(day * DAY + cache.end, cache.tz)]
-      : null;
+    w = cache.days.has(weekday) && !cache.holidays.has(day) ? stretchesOf(day, cache) : null;
+    if (!w?.length) w = null;
     cache.windows.set(day, w);
   }
   return w;
@@ -165,11 +189,12 @@ export function addCountedMs(startMs, amountMs, cal) {
   const first = localDayNumber(startMs, cal.timeZone);
   for (let day = first; day < first + MAX_DAYS; day++) {
     const w = windowOf(cache, day);
-    if (!w) continue;
-    const from = Math.max(startMs, w[0]);
-    if (from >= w[1]) continue;
-    if (left <= w[1] - from) return from + left;
-    left -= w[1] - from;
+    for (const [open, close] of w ?? []) {
+      const from = Math.max(startMs, open);
+      if (from >= close) continue;
+      if (left <= close - from) return from + left;
+      left -= close - from;
+    }
   }
   throw noOpenDay();
 }
@@ -183,7 +208,7 @@ export function countedMs(aMs, bMs, cal) {
   let total = 0;
   for (let day = localDayNumber(aMs, cal.timeZone); day <= last; day++) {
     const w = windowOf(cache, day);
-    if (w) total += Math.max(0, Math.min(bMs, w[1]) - Math.max(aMs, w[0]));
+    for (const [open, close] of w ?? []) total += Math.max(0, Math.min(bMs, close) - Math.max(aMs, open));
   }
   return total;
 }
@@ -205,7 +230,7 @@ export function closeOfNthBusinessDay(dateStr, n, cal) {
   let left = n;
   for (let day = first; day < first + MAX_DAYS; day++) {
     const w = windowOf(cache, day);
-    if (w && --left <= 0) return w[1];
+    if (w && --left <= 0) return w[w.length - 1][1];
   }
   throw noOpenDay();
 }

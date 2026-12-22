@@ -4,6 +4,9 @@ import { AppError } from "./errors.js";
 /** True while the made-up contract is the active one. Real and sample data are never used together. */
 export const usesSample = (config) => config.contract?.sample === true;
 
+/** The sample run, if it was ever cut off and can have left tickets nobody has a record of. */
+export const cutOffRun = (config) => (config.sample?.sending || config.sample?.cutOff ? config.sample : null);
+
 export const sourcesFor = (config, sources) => sources.filter((s) => s.sample === usesSample(config));
 
 /** The invoices of a month as the engine takes them, or null when there are none. */

@@ -9,7 +9,7 @@ export const RULE_IDS = ['P1_RESPONSE', 'P2_RESPONSE', 'P1_RESOLUTION', 'P2_RESO
 export const RESULTS = ['MET', 'CREDIT_DUE', 'PARTLY_CREDITED', 'ALREADY_CREDITED', 'SUSPENDED', 'UNVERIFIED'];
 export const TAGS = [
   'business_hours', 'holiday', 'clock_change', 'customer_wait', 'wait_not_paused', 'saved_by_pause', 'stuck_waiting',
-  'reopened', 'priority_raised', 'priority_lowered', 'failed_then_lowered', 'lowered_out_of_scope',
+  'reopened', 'reopened_after_month', 'credit_withheld_for_gap', 'priority_raised', 'priority_lowered', 'failed_then_lowered', 'lowered_out_of_scope',
   'back_after_due', 'swing_after_due', 'cross_month_in', 'cross_month_out', 'mid_month_amendment', 'clock_and_money_versions_differ',
   'amendment_at_month_start', 'future_version', 'rule_added', 'rule_removed', 'before_contract',
   'suspension', 'failed_while_suspended', 'incomplete_history', 'null_priority', 'rca_unknown', 'rca_not_delivered',
@@ -106,6 +106,7 @@ function runClock(r, { start, v, rule, outcome, notBefore = start, tags }) {
   if (cal === 'business') tags.add('business_hours');
 
   let paused = 0;
+  const early = []; // closed in time, then reopened
   const stops = outcome === 'STUCK' ? 1 : r.pick([0, 0, 1, 1, 2]);
   for (let i = 0; i < stops && goal - used > 6 * MIN; i++) {
     const step = r.minutes(MIN, (goal - used) / 2);
@@ -117,7 +118,7 @@ function runClock(r, { start, v, rule, outcome, notBefore = start, tags }) {
       tags.add('customer_wait');
       if (outcome === 'STUCK') {
         tags.add('stuck_waiting');
-        return { events, dueAt: null, resolvedAt: null, satisfiedAt: null };
+        return { events, early, dueAt: null, resolvedAt: null, satisfiedAt: null };
       }
       now = from + gap;
       if (v.pauseOnCustomerWait) paused += openBetween(from, now, v, cal);
@@ -135,6 +136,7 @@ function runClock(r, { start, v, rule, outcome, notBefore = start, tags }) {
       status(from, 'resolved');
       tags.add('reopened');
       now = from + gap;
+      early.push({ ruleId: rule.id, at: from, reopened: now });
     }
     status(now, 'in_progress');
   }
@@ -151,7 +153,7 @@ function runClock(r, { start, v, rule, outcome, notBefore = start, tags }) {
     } else if (r.chance(0.2) && goal + openBetween(at, at + extra, v, cal) < limit) at += extra;
     status(at, 'resolved');
     if (paused && openBetween(start, at, v, cal) > limit) tags.add('saved_by_pause');
-    return { events, dueAt: null, satisfiedAt: at, resolvedAt: at };
+    return { events, early, dueAt: null, satisfiedAt: at, resolvedAt: at };
   }
 
   const dueAt = addOpen(now, limit - used, v, cal);
@@ -168,7 +170,7 @@ function runClock(r, { start, v, rule, outcome, notBefore = start, tags }) {
       status(resolvedAt, 'resolved');
     }
   }
-  return { events, dueAt, satisfiedAt: null, resolvedAt };
+  return { events, early, dueAt, satisfiedAt: null, resolvedAt };
 }
 
 // Response instant for the wanted outcome, not before `notBefore`.
@@ -220,7 +222,7 @@ function addRca(r, world, ticket, resolvedAt, outcome) {
   }
 }
 
-const blank = (createdAt, priority) => ({ createdAt, priority, events: [], truth: [], tags: new Set(), historyComplete: true });
+const blank = (createdAt, priority) => ({ createdAt, priority, events: [], truth: [], early: [], tags: new Set(), historyComplete: true });
 
 function plainTicket(r, world, createdAt, want) {
   const { priority } = want;
@@ -246,6 +248,7 @@ function plainTicket(r, world, createdAt, want) {
   const run = runClock(r, { start: createdAt, v, rule, outcome: want.resolution, notBefore: reply.at + 20000, tags: t.tags });
   if (!run) return null;
   t.events.push(...run.events);
+  t.early.push(...run.early);
   if (want.resolution === 'STUCK') {
     if (!v.pauseOnCustomerWait) t.truth.push({ ruleId: rule.id, outcome: 'FAILED', at: addOpen(createdAt, rule.limitMinutes * MIN, v, rule.calendar), startAt: createdAt });
   } else t.truth.push({ ruleId: rule.id, outcome: want.resolution, at: run.satisfiedAt ?? run.dueAt, startAt: createdAt });
@@ -269,7 +272,9 @@ function unknownTicket(r, world, createdAt, want) {
   }
   if (!t.historyComplete) t.tags.add('incomplete_history');
   t.truth = priorities.flatMap((p) => ['RESPONSE', 'RESOLUTION'].map((m) => ({ ruleId: `${p}_${m}`, outcome: 'UNKNOWN', at: createdAt, startAt: createdAt })));
-  if (t.priority) t.truth.push(...rca);
+  t.early = [];
+  // With a gap in the history a missed report cannot be confirmed.
+  if (t.priority) t.truth.push(...rca.map((x) => (x.outcome === 'FAILED' ? { ...x, outcome: 'UNKNOWN' } : x)));
   return t;
 }
 
@@ -322,6 +327,7 @@ function hopTicket(r, world, createdAt, want) {
     const run = runClock(r, { start: at, v: v2, rule: fix, outcome: want.resolution, notBefore: Math.max(at + 20000, answered.at + 20000), tags: t.tags });
     if (!run) return null;
     t.events.push(...run.events);
+    t.early.push(...run.early);
     truth(t, fix, want.resolution, run.satisfiedAt ?? run.dueAt, at);
     if (high === 'P1' && run.resolvedAt) addRca(r, world, t, run.resolvedAt, want.rca);
     return t;
@@ -351,6 +357,7 @@ function hopTicket(r, world, createdAt, want) {
     const run = runClock(r, { start: createdAt, v, rule: f2, outcome: want.resolution, notBefore: Math.max(at, answered.at) + 20000, tags: t.tags });
     if (!run) return null;
     t.events.push(...run.events);
+    t.early.push(...run.early);
     truth(t, f2, want.resolution, run.satisfiedAt ?? run.dueAt);
     return t;
   }
@@ -589,6 +596,8 @@ function countMonth(world, month, asOf) {
   const to = atLocal(`${nextMonth(month)}-01`, '00:00', tz);
   const live = versions.filter((v, i) => startOf(v) < to && (i + 1 === versions.length || startOf(versions[i + 1]) > from));
   const rows = [];
+  let reopenedLater = false;
+  let evidenceGap = false;
   for (const id of RULE_IDS) {
     const holders = live.filter((v) => ruleOf(v, id));
     if (!holders.length) continue;
@@ -613,28 +622,61 @@ function countMonth(world, month, asOf) {
         }
       }
     }
-    fails.sort((a, b) => a.at - b.at);
+    // Same instant: text order of the key.
+    fails.sort((a, b) => a.at - b.at || (a.key < b.key ? -1 : 1));
+    // Closed in time this month, reopened after it: counted elsewhere now, but
+    // the credit must still stand with the ticket put back as met.
+    const movedOut = world.tickets.filter((t) => t.early.some((x) => {
+      const v = inForce(versions, x.at);
+      return x.ruleId === id && x.at >= from && x.at < to && x.reopened >= to && x.reopened <= asOf && v && ruleOf(v, id);
+    })).length;
+    // Evidence is missing, so the ticket may really belong here: put it back too.
+    // For reports: a P1 closed at least once under a contract with the rule, and
+    // no word yet on its report.
+    const reported = (t) => t.events.some((e) => e.type.startsWith('rca_') && e.at <= asOf);
+    const priorityAt = (t, at) => t.events.filter((e) => e.type === 'priority' && e.at <= at).sort((x, y) => x.at - y.at).at(-1)?.to ?? t.priority;
+    const wasResolvedP1 = (t) => t.events.some((e) => {
+      if (e.type !== 'status' || e.to !== 'resolved' || e.at > asOf || priorityAt(t, e.at) !== 'P1') return false;
+      const v = inForce(versions, e.at);
+      return Boolean(v && ruleOf(v, 'RCA'));
+    });
+    const mayBeHere = world.tickets.filter((t) => {
+      if (t.createdAt >= to || t.createdAt > asOf) return false;
+      const gap = !t.historyComplete || t.priority === null || (id === 'RCA' && wasResolvedP1(t) && !reported(t));
+      return gap && !truthAt(t, asOf).some((x) => {
+        const v = inForce(versions, x.at);
+        return x.ruleId === id && x.at >= from && x.at < to && v && ruleOf(v, id);
+      });
+    }).length;
     // A breach means more misses than the target allows: misses / total > 1 - target.
-    const breach = (misses, bps) => BigInt(misses) * 10000n > BigInt(c.total) * BigInt(10000 - bps);
+    const breach = (misses, bps, all = c.total) => BigInt(misses) * 10000n > BigInt(all) * BigInt(10000 - bps);
     const lastV = holders.at(-1);
     const t = ruleOf(lastV, id).targetBps;
-    const hit = fails.findIndex((f, i) => breach(i + 1, ruleOf(f.v, id).targetBps));
+    const firstBreach = (all) => fails.findIndex((f, i) => breach(i + 1, ruleOf(f.v, id).targetBps, all));
+    const doubt = c.unknown + movedOut + mayBeHere > 0;
+    let hit = firstBreach(c.total + movedOut + mayBeHere);
+    const worth = (v) => share(v.monthlyFeeCents, ruleOf(v, id).creditBps);
+    if (hit >= 0 && doubt && holders.some((v) => startOf(v) < startOf(fails[hit].v) && worth(v) < worth(fails[hit].v))) hit = -1;
+    const onlyWithout = hit < 0 && doubt && firstBreach(c.total) >= 0;
+    if (onlyWithout && movedOut && firstBreach(c.total + movedOut) < 0) reopenedLater = true;
+    else if (onlyWithout) evidenceGap = true;
     let verdict = 'MET';
     if (hit >= 0) verdict = 'CREDIT';
-    else if (breach(c.failed + unknownOpen, t)) verdict = 'UNVERIFIED';
+    else if (onlyWithout || breach(c.failed + unknownOpen, t)) verdict = 'UNVERIFIED';
     else if (breach(c.failed + c.suspended, t)) verdict = 'SUSPENDED';
     else if (breach(c.failed + c.suspended + c.unknown, t)) verdict = 'UNVERIFIED';
-    rows.push({ id, verdict, counts: c, v: hit >= 0 ? fails[hit].v : lastV, decisive: hit >= 0 ? fails[hit].key : null });
+    rows.push({ id, doubt, verdict, counts: c, v: hit >= 0 ? fails[hit].v : lastV, decisive: hit >= 0 ? fails[hit].key : null });
   }
-  return { rows, live, from, to };
+  return { rows, live, from, to, reopenedLater, evidenceGap };
 }
 
 // Integer share in basis points, rounded down.
 const share = (cents, bps) => Number((BigInt(cents) * BigInt(bps)) / 10000n);
 
-function addMoney(rows, invoice, month) {
+function addMoney(rows, invoice, month, live) {
   const due = rows.filter((x) => x.verdict === 'CREDIT');
-  const cap = due.length ? Math.min(...due.map((x) => share(x.v.monthlyFeeCents, x.v.capBps))) : 0;
+  const capFrom = rows.some((x) => x.doubt) ? live : due.map((x) => x.v);
+  const cap = due.length ? Math.min(...capFrom.map((v) => share(v.monthlyFeeCents, v.capBps))) : 0;
   let room = cap;
   for (const x of rows) {
     const gross = share(x.v.monthlyFeeCents, ruleOf(x.v, x.id).creditBps);
@@ -756,11 +798,13 @@ function reviewCase(r, world, month, { inProgress }) {
   for (let i = 0; i < 48 && world.tickets.some((t) => resolvedThenReopened(t, asOf)); i++) asOf += HOUR;
   const tickets = world.tickets.filter((t) => t.createdAt <= asOf && !resolvedThenReopened(t, asOf));
   const seen = { ...world, tickets };
-  const { rows, live } = countMonth(seen, month, asOf);
+  const { rows, live, reopenedLater, evidenceGap } = countMonth(seen, month, asOf);
   const tags = new Set(world.tags);
-  addMoney(rows, { lines: [] }, month);
+  if (reopenedLater) tags.add('reopened_after_month');
+  if (evidenceGap) tags.add('credit_withheld_for_gap');
+  addMoney(rows, { lines: [] }, month, live);
   const invoice = makeInvoice(r, world, month, rows, live, tags);
-  const key = addMoney(rows, invoice, month);
+  const key = addMoney(rows, invoice, month, live);
 
   if (inProgress) tags.add('in_progress');
   if (!tickets.length) tags.add('no_tickets');

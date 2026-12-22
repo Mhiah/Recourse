@@ -14,12 +14,14 @@ function textOf(node) {
   return (node.content ?? []).map(textOf).join(inline ? "" : " ");
 }
 
+const isStruck = (node) => (node.marks ?? []).some((m) => m.type === "strike") || (node.content ?? []).some(isStruck);
+
 function* tablesIn(node) {
   if (isTable(node)) yield node;
   else for (const child of node?.content ?? []) yield* tablesIn(child);
 }
 
-/** Rows of every table on the page that has the contract header. Merged cells are reported, not guessed. */
+/** Rows of every table on the page that has the contract header. Merged cells and crossed-out text are reported, not guessed. */
 export function contractRowsIn(doc) {
   const rows = [];
   const errors = [];
@@ -30,6 +32,9 @@ export function contractRowsIn(doc) {
     cells.forEach((row, i) => {
       if (row.some((c) => (c.attrs?.colspan ?? 1) > 1 || (c.attrs?.rowspan ?? 1) > 1)) {
         errors.push(`Row ${rows.length + i + 1}: merged cells cannot be read. Split them, then try again.`);
+      }
+      if (row.some(isStruck)) {
+        errors.push(`Row ${rows.length + i + 1}: crossed-out text cannot be read as part of the contract. Delete it, then try again.`);
       }
     });
     rows.push(...text);

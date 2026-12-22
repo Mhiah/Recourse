@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { world } from "./fakes.js";
+import { invoice, realWorld } from "./real.js";
 
 const code = (expected) => (error) => { assert.equal(error.code, expected, error.message); return true; };
 
@@ -32,6 +33,25 @@ test("a viewer can read and draft, but every administrator function refuses", as
   assert.equal((await w.call("prepareClaim", { month: "2026-01" })).createdBy, "Tom Hale");
 });
 
+test("someone who cannot open the contract page does not get its terms, invoices or claims", async () => {
+  const w = await realWorld();
+  const JAN = { month: "2026-01" };
+  w.jira.add({ created: "2026-01-05T09:00:00.000+0000" });
+  const { id } = await w.call("prepareClaim", JAN);
+  assert.equal((await w.as("tom").call("getReview", JAN)).contractPage, "same");
+  assert.equal((await w.call("getClaim", { id })).id, id);
+  w.confluence.fail = () => ({ status: 404, data: {} });
+  const all = [["getReview", JAN], ["prepareClaim", JAN], ["getClaim", { id }], ["listClaims"]];
+  for (const [name, payload] of all) await assert.rejects(w.call(name, payload), code("NO_TERMS"), name);
+  for (const name of ["getReviewSummary", "listFindings", "explainFinding", "listMissingEvidence", "draftClaim"]) {
+    const out = await w.action(name, { projectKey: "SUP", month: "2026-01", rule: "RCA" });
+    assert.deepEqual([Object.keys(out), out.error.code], [["error"], "NO_TERMS"], name);
+  }
+  assert.equal((await w.as("ada").call("getReview", JAN)).contractPage, "unknown", "an administrator of the project still sees the terms confirmed there");
+  w.confluence.fail = () => { throw Object.assign(new Error("x"), { name: "PROXY_ERR", status: 500, errorCode: "DOWN" }); };
+  await assert.rejects(w.as("tom").call("getReview", JAN), code("UPSTREAM"), "an outage is not a refusal");
+});
+
 test("the project comes from the context, not from what the browser sends", async () => {
   const w = await world();
   await w.call("loadSample");
@@ -48,7 +68,10 @@ test("an admin logged in as someone else cannot approve, confirm or load", async
   const page = await w.call("readContract", { pageId: (await w.call("getSetup")).contract.pageId });
   await assert.rejects(w.call("confirmContract", { pageId: page.page.id, pageVersion: page.page.version, sha256: page.sha256 }, as), code("IMPERSONATED"));
   await assert.rejects(w.call("loadSample", {}, as), code("IMPERSONATED"));
-  assert.equal((await w.call("getContext", {}, as)).permissions.approve, false);
+  await assert.rejects(w.call("importInvoice", { csv: invoice("Z,2026-01,1,fee,,Fee,1.00,GBP") }, as), code("IMPERSONATED"));
+  await assert.rejects(w.call("prepareClaim", { month: "2026-01" }, as), code("IMPERSONATED"));
+  assert.equal((await w.action("draftClaim", { projectKey: "SUP", month: "2026-01" }, as)).error.code, "IMPERSONATED");
+  assert.deepEqual((await w.call("getContext", {}, as)).permissions, { view: true, approve: false, setup: false });
   assert.equal((await w.call("getClaim", { id: claim.id })).state, "Draft");
 });
 

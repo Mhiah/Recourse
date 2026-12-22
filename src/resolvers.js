@@ -4,7 +4,7 @@ import { permissionsFor, requireView } from "./access.js";
 import { AppError, describeError, needsConsent } from "./errors.js";
 import { changeClaim } from "./claims/approve.js";
 import { claimForReview, getClaim, listClaims, prepareClaim } from "./claims/drafts.js";
-import { issueLimits, liveReview, monthsFor, pageStatus, partiesFor } from "./claims/live.js";
+import { issueLimits, liveReview, monthsFor, partiesFor } from "./claims/live.js";
 import { usesSample } from "./config.js";
 import { loadSample } from "./sample/load.js";
 import { confirmContract, getSetup, importInvoice, listPages, readContract } from "./setup.js";
@@ -13,7 +13,7 @@ async function getContext(app, project, who, payload, extension) {
   const held = who.accountId ? await permissionsFor(app, project.id) : { view: false, admin: false };
   const base = {
     view: extension.issue || extension.type === "jira:issuePanel" ? "issue" : "app",
-    permissions: { view: held.view, approve: held.admin && !who.actorAccountId, setup: held.admin },
+    permissions: { view: held.view, approve: held.admin && !who.actorAccountId, setup: held.admin && !who.actorAccountId },
   };
   if (!held.view) return { ...base, months: [], customer: null, supplier: null, sample: false };
   const config = await app.store.config(project.id);
@@ -21,10 +21,10 @@ async function getContext(app, project, who, payload, extension) {
 }
 
 async function getReview(app, project, who, { month }) {
-  await requireView(app, who, project.id);
-  const live = await liveReview(app, project, month);
-  const [claim, contractPage] = await Promise.all([claimForReview(app, project, live), pageStatus(app, live.contract)]);
-  return { review: live.review, versions: live.contract.versions, invoice: live.invoice, claim, sample: live.sample, contractPage };
+  const live = await liveReview(app, project, month, await requireView(app, who, project.id));
+  const claim = await claimForReview(app, project, live);
+  const { review, contract, invoice, sample, contractPage, notices } = live;
+  return { review, versions: contract.versions, invoice, claim, sample, contractPage, notices };
 }
 
 async function getIssue(app, project, who, payload, extension) {

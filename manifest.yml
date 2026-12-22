@@ -44,6 +44,7 @@ modules:
            a person confirmed the terms, and that the confirmed terms were used.
         9. If an action returns an error, tell the user what it says and what to do next. Never fill
            the gap with your own figures.
+        10. If notices is not empty, pass on what it says in your own short words, next to the figures.
 
         ---
         Reviewing a month

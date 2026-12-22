@@ -40,8 +40,9 @@
  *   currency sign. Dates are always YYYY-MM-DD.
  */
 import { EngineError } from "./errors.js";
-import { isDate } from "./calendar.js";
+import { assertTimeZone, clockMinutes, isDate } from "./calendar.js";
 import { parseMoney, parsePercent } from "./money.js";
+import { isClause, withoutInvisible } from "./text.js";
 import { RULE_IDS, checkVersion } from "./versions.js";
 
 /** The header of the contract table. */
@@ -53,7 +54,7 @@ const FULL_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "satu
 const refuse = (message) => { throw new EngineError("BAD_CONTRACT_TABLE", message); };
 
 function clean(cell) {
-  return String(cell ?? "").replace(/[\u200B\uFEFF]/g, "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\s+/g, " ").trim();
+  return withoutInvisible(String(cell ?? "")).replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\s+/g, " ").trim();
 }
 
 function parseDate(text) {
@@ -83,7 +84,9 @@ function parseDays(text) {
 function parseHours(text) {
   const m = /^(\d{1,2}:\d{2}) ?(?:-|to) ?(\d{1,2}:\d{2})$/i.exec(text);
   if (!m) refuse(`"${text}" is not a range of hours such as 09:00-17:00`);
-  return { start: m[1].padStart(5, "0"), end: m[2].padStart(5, "0") };
+  const [start, end] = [m[1].padStart(5, "0"), m[2].padStart(5, "0")];
+  if (!(clockMinutes(start) < clockMinutes(end))) refuse(`"${text}" must be two times of day, with the start before the end`);
+  return { start, end };
 }
 
 function parseYesNo(text) {
@@ -93,11 +96,14 @@ function parseYesNo(text) {
 }
 
 const SETTINGS = {
-  "time zone": (v, x) => { v.timeZone = x; },
+  "time zone": (v, x) => { assertTimeZone(x); v.timeZone = x; },
   currency: (v, x) => { v.currency = /^[A-Z]{3}$/.test(x) ? x : refuse(`"${x}" is not a three-letter currency code`); },
   "business days": (v, x) => { v.businessHours.days = parseDays(x); },
   "business hours": (v, x) => { Object.assign(v.businessHours, parseHours(x)); },
-  "monthly fee": (v, x) => { v.monthlyFeeCents = parseMoney(x); },
+  "monthly fee": (v, x) => {
+    v.monthlyFeeCents = parseMoney(x);
+    if (v.monthlyFeeCents < 0) refuse(`the monthly fee "${x}" may not be negative`);
+  },
   "monthly cap": (v, x) => { v.capBps = parsePercent(x); },
   "pause for customer": (v, x) => { v.pauseOnCustomerWait = parseYesNo(x); },
 };
@@ -105,15 +111,17 @@ const SETTINGS = {
 function parseRule(item, value, target, credit, clause) {
   const id = item.toUpperCase().replace(/ /g, "_");
   if (!RULE_IDS.includes(id)) refuse(`"${item}" is not a rule. Use P1 response, P2 response, P1 resolution, P2 resolution or RCA`);
-  if (!clause) refuse("the clause is missing");
+  if (!isClause(clause)) refuse("the clause is missing");
   const money = { targetBps: parsePercent(target), creditBps: parsePercent(credit), clause };
   if (id === "RCA") {
     const m = /^(\d{1,4}) business days?$/i.exec(value);
     if (!m) refuse(`"${value}" is not a limit such as "5 business days"`);
+    if (Number(m[1]) < 1) refuse("the limit must be at least 1 business day");
     return { id, metric: "rca", priority: "P1", calendar: "business", limitBusinessDays: Number(m[1]), ...money };
   }
   const m = /^(\d{1,6}) (minute|hour)s? (24x7|business)$/i.exec(value);
   if (!m) refuse(`"${value}" is not a limit such as "15 minutes 24x7" or "4 hours business"`);
+  if (Number(m[1]) < 1) refuse("the limit must be at least 1 minute");
   const [priority, metric] = id.split("_");
   return {
     id, metric: metric.toLowerCase(), priority, calendar: m[3].toLowerCase(),
@@ -179,7 +187,7 @@ export function parseContractTable(rows, source = null) {
       const m = /^(\S+) to (\S+)$/i.exec(value);
       if (!m) refuse(`"${value}" is not a range such as 2026-03-01 to 2026-03-07`);
       if (!item) refuse("the reason for the suspension is missing");
-      if (!clause) refuse("the clause is missing");
+      if (!isClause(clause)) refuse("the clause is missing");
       const [from, to] = [parseDate(m[1]), parseDate(m[2])];
       if (from > to) refuse("the suspension ends before it starts");
       version.suspensions.push({ from, to, clause, reason: item });

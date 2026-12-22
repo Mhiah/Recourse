@@ -1,7 +1,8 @@
 // Reads tickets from Jira as the signed-in user.
-import { AppError, needsConsent } from "../errors.js";
+import { AppError } from "../errors.js";
 import { budget, expectOk, path } from "../http.js";
-import { toTicket } from "./history.js";
+import { stateOf, toTicket } from "./history.js";
+import { TICKETS_LIST } from "../sample/data.js";
 
 export const SAMPLE_PROPERTY = "recourse.sample";
 export const MAX_TICKETS = 1000;
@@ -35,7 +36,7 @@ export async function searchAll(app, { jql, fields, properties }, time) {
 }
 
 /** The issues with these ids or keys that the user can see. Others are simply left out. */
-export async function fetchIssues(app, ids, { fields, properties }, time = budget(20000, SLOW)) {
+export async function fetchIssues(app, ids, { fields, properties }, time = budget(app, SLOW)) {
   const out = [];
   for (const some of chunks(ids, 100)) {
     const body = { issueIdsOrKeys: some.map(String), fields, ...(properties && { properties }) };
@@ -51,7 +52,8 @@ async function readStatuses(app, time) {
   return new Map(list.map((s) => [String(s.id), { name: s.name, category: s.statusCategory?.key }]));
 }
 
-// Status, priority and label changes of up to 100 issues, or null if they could not all be read.
+// Status, priority and label changes of up to 100 issues, or null if the user may not read them
+// all. A rate limit or a fault in Jira is an error: trying again can still give the history.
 async function readHistories(app, ids, time) {
   const byIssue = new Map();
   const seen = new Set();
@@ -62,7 +64,7 @@ async function readHistories(app, ids, time) {
     try {
       page = expectOk(await time.run(() => app.jira("POST", "/rest/api/3/changelog/bulkfetch", { body, again: true })), "The ticket history");
     } catch (error) {
-      if (needsConsent(error) || error.code === "TOO_SLOW" || error.name !== "AppError") throw error;
+      if (error.code !== "UPSTREAM_DENIED") throw error;
       return null;
     }
     for (const { issueId, changeHistories } of page.issueChangeLogs ?? []) {
@@ -76,11 +78,17 @@ async function readHistories(app, ids, time) {
   return byIssue;
 }
 
-async function withHistory(app, issues, time) {
+// `used` collects the statuses these tickets have been in, and how each one is read.
+async function withHistory(app, issues, time, used = new Map()) {
   if (!issues.length) return [];
   const statuses = await readStatuses(app, time);
   const parts = await Promise.all(chunks(issues, 100).map(async (some) => {
     const histories = await readHistories(app, some.map((i) => String(i.id)), time);
+    const changes = [...(histories?.values() ?? [])].flat().flatMap((h) => h.items ?? []).filter((i) => (i.fieldId ?? i.field) === "status");
+    for (const id of [...some.map((i) => i.fields.status?.id), ...changes.flatMap((i) => [i.from, i.to])]) {
+      const status = statuses.get(String(id));
+      if (status) used.set(String(id), { name: status.name, state: stateOf(status) });
+    }
     return some.map((issue) => ({
       issueId: String(issue.id),
       ticket: toTicket(issue, histories?.get(String(issue.id)), statuses, histories !== null),
@@ -90,12 +98,21 @@ async function withHistory(app, issues, time) {
 }
 
 /**
- * The real tickets that could count in a month.
+ * A sample ticket whose id could not be saved, because the run that made it was cut off. The
+ * property alone proves nothing: anyone who can edit a ticket can set it. So the ticket must
+ * also have been created by the person who started that run.
+ */
+export const isStray = (issue, { runId, startedBy }) =>
+  issue.properties?.[SAMPLE_PROPERTY]?.runId === runId && issue.fields?.creator?.accountId === startedBy;
+
+/**
+ * The real tickets that could count in a month, and the statuses they have been in.
  * JQL dates follow the user's own time zone, so the range is two days wider on each side.
  * The engine decides which month each ticket belongs to.
+ * @param unfinished the sample run that was cut off, if there is one
  */
-export async function readTickets(app, { projectId, month, versions, sampleIds }) {
-  const time = budget(20000, SLOW);
+export async function readTickets(app, { projectId, month, versions, sampleIds, unfinished }) {
+  const time = budget(app, SLOW);
   const [y, m] = month.split("-").map(Number);
   const start = Date.UTC(y, m - 1, 1);
   const end = Date.UTC(y, m, 1);
@@ -104,37 +121,43 @@ export async function readTickets(app, { projectId, month, versions, sampleIds }
   const before = dayOf(start - (Math.max(60, reportDays * 2 + 14) + 2) * DAY);
   const jql = `project = ${Number(projectId)} AND created < "${dayOf(end + 2 * DAY)}" AND (updated >= "${dayOf(start - 2 * DAY)}"`
     + ` OR statusCategory != Done OR status CHANGED AFTER "${before}" OR created >= "${before}") ORDER BY created ASC, key ASC`;
-  const issues = await searchAll(app, { jql, fields: FIELDS }, time);
-  return withHistory(app, issues.filter((i) => !sampleIds.has(String(i.id))), time);
+  const issues = await searchAll(app, {
+    jql, fields: unfinished ? [...FIELDS, "creator"] : FIELDS, ...(unfinished && { properties: [SAMPLE_PROPERTY] }),
+  }, time);
+  const used = new Map();
+  const real = issues.filter((i) => !sampleIds.has(String(i.id)) && !(unfinished && isStray(i, unfinished)));
+  const tickets = await withHistory(app, real, time, used);
+  return { tickets, statuses: [...used.values()] };
 }
 
-/** One sample issue as a ticket, or null if its timeline has been removed. The id must already be known to be ours. */
-function sampleTicket(issue) {
-  const timeline = issue.properties?.[SAMPLE_PROPERTY]?.ticket;
-  if (!timeline) return null;
-  const { createdAt, priority, initialStatus, historyComplete, events } = timeline;
-  return {
-    issueId: String(issue.id),
-    ticket: { key: issue.key, summary: issue.fields?.summary ?? "", createdAt, priority, initialStatus, historyComplete, events },
-  };
-}
+const TIMELINES = new Map(TICKETS_LIST.map((t) => [t.key, t]));
 
-/** The sample tickets this app created, with the timeline stored on each. */
+// A sample issue with its made-up timeline. The timeline comes from the app itself, not from
+// the copy in the issue property, which anyone who can edit the ticket could change.
+const sampleTicket = (issue, name) => ({
+  issueId: String(issue.id),
+  ticket: { ...TIMELINES.get(name), key: issue.key, summary: issue.fields?.summary ?? "" },
+});
+
+/**
+ * The sample tickets this app created, and how many of them the user cannot see.
+ * @param {Map<string, string>} sampleIds issue id to its name in the sample
+ */
 export async function readSampleTickets(app, sampleIds) {
-  const issues = await fetchIssues(app, [...sampleIds], { fields: ["summary"], properties: [SAMPLE_PROPERTY] });
-  return issues.map(sampleTicket).filter(Boolean);
+  const issues = await fetchIssues(app, [...sampleIds.keys()], { fields: ["summary"] });
+  return { tickets: issues.map((i) => sampleTicket(i, sampleIds.get(String(i.id)))), missing: sampleIds.size - issues.length };
 }
 
 /** One ticket for the issue panel. Null when it is not part of what the active contract covers. */
 export async function readOneTicket(app, { projectId, issueId, sampleIds, sampleMode }) {
   const isSample = sampleIds.has(String(issueId));
-  const answer = await app.jira("GET", path`/rest/api/3/issue/${issueId}?fields=${[...FIELDS, "project"].join(",")}&properties=${SAMPLE_PROPERTY}`);
+  const answer = await app.jira("GET", path`/rest/api/3/issue/${issueId}?fields=${[...FIELDS, "project"].join(",")}`);
   if ([401, 403, 404].includes(answer.status)) throw new AppError("FORBIDDEN", "You cannot see this ticket.");
   const issue = expectOk(answer, "This ticket");
   if (String(issue.fields.project?.id) !== String(projectId)) throw new AppError("NOT_FOUND", "This ticket is in another project.");
   const shown = { key: issue.key, summary: issue.fields.summary ?? "" };
   if (isSample !== sampleMode) return { ...shown, ticket: null };
-  const [read] = isSample ? [sampleTicket(issue)] : await withHistory(app, [issue], budget(20000, SLOW));
+  const [read] = isSample ? [sampleTicket(issue, sampleIds.get(String(issueId)))] : await withHistory(app, [issue], budget(app, SLOW));
   return { ...shown, ticket: read?.ticket ?? null };
 }
 

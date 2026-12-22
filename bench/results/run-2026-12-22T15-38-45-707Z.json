@@ -1,0 +1,620 @@
+{
+  "startedAt": "2026-12-22T15:38:45.707Z",
+  "runtimeMs": 1548,
+  "commit": "ca6ed9e6fdfa26a98d2c6b5f095a5dcf51a5b1c9 with uncommitted changes",
+  "node": "v22.24.0",
+  "seeds": null,
+  "yearSeed": 1,
+  "tickets": 1617,
+  "correctClaimCents": 301905,
+  "passed": true,
+  "engineError": null,
+  "engine": {
+    "months": 12,
+    "wrongClaims": 0,
+    "missedCredits": 0,
+    "dollarErrorCents": 0,
+    "wrongLabels": 0,
+    "wrongLabelsPerRule": {},
+    "crashes": 0,
+    "otherDifferences": 0,
+    "runtimeMs": 884,
+    "failures": []
+  },
+  "control": {
+    "months": 12,
+    "wrongClaims": 12,
+    "missedCredits": 0,
+    "dollarErrorCents": 1518787,
+    "wrongLabels": 35,
+    "wrongLabelsPerRule": {
+      "P1_RESPONSE": 6,
+      "P2_RESPONSE": 6,
+      "P1_RESOLUTION": 10,
+      "P2_RESOLUTION": 11,
+      "RCA": 2
+    },
+    "crashes": 0,
+    "otherDifferences": 0,
+    "runtimeMs": 154,
+    "failures": [
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-04",
+        "differenceCents": 19399,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESPONSE",
+            "expected": "ALREADY_CREDITED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESPONSE",
+            "expected": "ALREADY_CREDITED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "ALREADY_CREDITED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-05",
+        "differenceCents": 19399,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "ALREADY_CREDITED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "RCA",
+            "expected": "SUSPENDED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-06",
+        "differenceCents": 19399,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P2_RESPONSE",
+            "expected": "ALREADY_CREDITED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "ALREADY_CREDITED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "ALREADY_CREDITED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-07",
+        "differenceCents": 4679,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "PARTLY_CREDITED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-08",
+        "differenceCents": 115084,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESPONSE",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESPONSE",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "SUSPENDED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "RCA",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-09",
+        "differenceCents": 115084,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "SUSPENDED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-10",
+        "differenceCents": 66401,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P2_RESPONSE",
+            "expected": "PARTLY_CREDITED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-11",
+        "differenceCents": 408158,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESPONSE",
+            "expected": "PARTLY_CREDITED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESPONSE",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "PARTLY_CREDITED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "SUSPENDED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-12",
+        "differenceCents": 299988,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESPONSE",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2025-01",
+        "differenceCents": 299988,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESPONSE",
+            "expected": "ALREADY_CREDITED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2025-02",
+        "differenceCents": 75604,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESPONSE",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESPONSE",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2025-03",
+        "differenceCents": 75604,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      }
+    ]
+  },
+  "strongerControl": {
+    "months": 12,
+    "wrongClaims": 6,
+    "missedCredits": 0,
+    "dollarErrorCents": 483740,
+    "wrongLabels": 23,
+    "wrongLabelsPerRule": {
+      "P1_RESOLUTION": 6,
+      "P2_RESOLUTION": 8,
+      "RCA": 2,
+      "P1_RESPONSE": 4,
+      "P2_RESPONSE": 3
+    },
+    "crashes": 0,
+    "otherDifferences": 0,
+    "runtimeMs": 117,
+    "failures": [
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-04",
+        "differenceCents": 0,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "MET",
+            "got": "ALREADY_CREDITED"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-05",
+        "differenceCents": 9700,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "MET",
+            "got": "ALREADY_CREDITED"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "ALREADY_CREDITED",
+            "got": "PARTLY_CREDITED"
+          },
+          {
+            "ruleId": "RCA",
+            "expected": "SUSPENDED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-07",
+        "differenceCents": 0,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESPONSE",
+            "expected": "CREDIT_DUE",
+            "got": "PARTLY_CREDITED"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "PARTLY_CREDITED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-08",
+        "differenceCents": 115084,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESPONSE",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESPONSE",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "SUSPENDED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "RCA",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-09",
+        "differenceCents": 0,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "SUSPENDED",
+            "got": "UNVERIFIED"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2024-11",
+        "differenceCents": 69249,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESPONSE",
+            "expected": "PARTLY_CREDITED",
+            "got": "ALREADY_CREDITED"
+          },
+          {
+            "ruleId": "P2_RESPONSE",
+            "expected": "UNVERIFIED",
+            "got": "MET"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "SUSPENDED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2025-01",
+        "differenceCents": 138499,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "UNVERIFIED",
+            "got": "MET"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2025-02",
+        "differenceCents": 75604,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESPONSE",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESPONSE",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "UNVERIFIED",
+            "got": "MET"
+          }
+        ],
+        "other": []
+      },
+      {
+        "set": "year",
+        "seed": 1,
+        "month": "2025-03",
+        "differenceCents": 75604,
+        "crash": null,
+        "labels": [
+          {
+            "ruleId": "P1_RESOLUTION",
+            "expected": "MET",
+            "got": "CREDIT_DUE"
+          },
+          {
+            "ruleId": "P2_RESOLUTION",
+            "expected": "UNVERIFIED",
+            "got": "CREDIT_DUE"
+          }
+        ],
+        "other": []
+      }
+    ]
+  },
+  "coverage": {
+    "business_hours": 12,
+    "holiday": 8,
+    "clock_change": 2,
+    "customer_wait": 12,
+    "wait_not_paused": 5,
+    "saved_by_pause": 8,
+    "stuck_waiting": 2,
+    "reopened": 12,
+    "reopened_after_month": 0,
+    "credit_withheld_for_gap": 1,
+    "priority_raised": 3,
+    "priority_lowered": 4,
+    "failed_then_lowered": 0,
+    "lowered_out_of_scope": 1,
+    "back_after_due": 1,
+    "swing_after_due": 2,
+    "cross_month_in": 12,
+    "cross_month_out": 12,
+    "mid_month_amendment": 2,
+    "clock_and_money_versions_differ": 3,
+    "amendment_at_month_start": 1,
+    "future_version": 10,
+    "rule_added": 0,
+    "rule_removed": 0,
+    "before_contract": 0,
+    "suspension": 6,
+    "failed_while_suspended": 5,
+    "incomplete_history": 4,
+    "null_priority": 2,
+    "rca_unknown": 1,
+    "rca_not_delivered": 3,
+    "invoice_missing": 2,
+    "no_credit": 0,
+    "full_credit": 3,
+    "partial_credit": 2,
+    "excess_credit": 0,
+    "unlabelled_credit": 1,
+    "unknown_clause_credit": 1,
+    "other_month_credit": 0,
+    "cap_reached": 3,
+    "cap_used_up": 2,
+    "in_progress": 0,
+    "future_events": 9,
+    "exact_due": 12,
+    "one_second_late": 8,
+    "odd_seconds": 11,
+    "unsorted_events": 11,
+    "no_tickets": 0
+  },
+  "answers": {
+    "ALREADY_CREDITED": 8,
+    "MET": 28,
+    "SUSPENDED": 4,
+    "CREDIT_DUE": 5,
+    "PARTLY_CREDITED": 4,
+    "UNVERIFIED": 11
+  }
+}

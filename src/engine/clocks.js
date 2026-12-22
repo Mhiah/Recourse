@@ -1,5 +1,6 @@
 import { EngineError } from "./errors.js";
 import { addCountedMs, closeOfNthBusinessDay, countedMs, localDate, parseInstant } from "./calendar.js";
+import { hasControls } from "./text.js";
 import { prepareVersions, preparedAt, ruleIdFor, suspensionAt } from "./versions.js";
 
 const MINUTE = 60000;
@@ -14,7 +15,11 @@ const bad = (message) => { throw new EngineError("BAD_TICKET", message); };
 // make. Periods are half-open, [from, to), and the last one never ends.
 function readTicket(ticket, asOfMs) {
   const name = `Ticket ${ticket?.key}`;
-  if (!ticket || typeof ticket.key !== "string" || !ticket.key) bad("A ticket has no key");
+  if (!ticket || typeof ticket.key !== "string" || !ticket.key.trim()) bad("A ticket has no key");
+  if (hasControls(ticket.key)) bad("A ticket key contains a line break or another control character");
+  // Absent evidence must be declared, or it would read as nothing having happened.
+  if (typeof ticket.historyComplete !== "boolean") bad(`${name}: historyComplete must be true or false`);
+  if (!Array.isArray(ticket.events)) bad(`${name} has no list of events`);
   const created = parseInstant(ticket.createdAt, `${name}, created`);
   const priority = ticket.priority ?? null;
   if (priority !== null && !PRIORITIES.includes(priority)) bad(`${name}: priority "${priority}" is not P1 to P4`);
@@ -22,7 +27,8 @@ function readTicket(ticket, asOfMs) {
   if (!STATUSES.includes(initialStatus)) bad(`${name}: status "${initialStatus}" is not known`);
 
   const events = [];
-  for (const e of ticket.events ?? []) {
+  for (const e of ticket.events) {
+    if (!e || typeof e !== "object") bad(`${name}: an event is empty`);
     if (!EVENT_TYPES.includes(e.type)) bad(`${name}: event type "${e.type}" is not known`);
     if (e.type === "status" && !STATUSES.includes(e.to)) bad(`${name}: status "${e.to}" is not known`);
     if (e.type === "priority" && !PRIORITIES.includes(e.to)) bad(`${name}: priority "${e.to}" is not P1 to P4`);
@@ -53,10 +59,17 @@ function readTicket(ticket, asOfMs) {
     if (respondedAt !== null) break;
     if (e.type === "response" || (e.type === "status" && e.to !== "new")) respondedAt = e.at;
   }
+  // Every resolution and the next status event after it, even if that is another
+  // resolved status. Of several status events at one instant, the last stands.
+  const resolutions = [];
+  const statusEvents = [{ at: created, to: initialStatus }, ...events.filter((e) => e.type === "status")];
+  statusEvents.filter((e, i) => e.at !== statusEvents[i + 1]?.at).forEach((e, i, all) => {
+    if (e.to === "resolved") resolutions.push({ at: e.at, next: all[i + 1]?.at ?? Infinity });
+  });
   const statuses = periods("status", initialStatus);
   const lastStatus = statuses[statuses.length - 1];
   return {
-    ticket, created, priority, events, statuses, respondedAt,
+    ticket, created, priority, events, statuses, resolutions, respondedAt,
     priorities: periods("priority", priority),
     resolvedAt: lastStatus.value === "resolved" ? lastStatus.from : null,
   };
@@ -95,6 +108,10 @@ function totalMs(runs, untilMs, cal, waiting) {
   return total;
 }
 
+// A day that closes at 24:00 closes at the first instant of the next date. What
+// falls due then belongs to the day that closed.
+const judgedInstant = (dueMs, calendar, cal) => (dueMs !== null && calendar === "business" && cal.businessHours.end === "24:00" ? dueMs - 1 : dueMs);
+
 // The clock for one metric at one priority, or null if the version in force
 // when it starts has no such rule.
 function buildClock(t, metric, priority, list, asOfMs) {
@@ -112,12 +129,14 @@ function buildClock(t, metric, priority, list, asOfMs) {
   const limitMs = rule.limitMinutes * MINUTE;
   const dueMs = dueInstant(runs, limitMs, cal, false);
   return {
-    rule, startMs, dueMs, clockVersionId: prepared.version.id,
+    rule, startMs, dueMs, judgedMs: judgedInstant(dueMs, rule.calendar, cal), clockVersionId: prepared.version.id,
     detail() {
       const until = satisfied ?? asOfMs;
       const pausedMs = totalMs(runs, until, cal, true);
+      const usedMs = totalMs(runs, until, cal, false);
       return {
-        usedMinutes: Math.floor(totalMs(runs, until, cal, false) / MINUTE),
+        exactlyUsed: usedMs === limitMs,
+        usedMinutes: Math.floor(usedMs / MINUTE),
         pausedMinutes: Math.floor(pausedMs / MINUTE),
         lateIfPausesCounted: pausedMs > 0 && satisfied !== null && dueInstant(runs, limitMs, cal, true) < satisfied,
       };
@@ -140,9 +159,9 @@ function measurement(t, ruleId, metric, outcome, at, clock, reason, extra = {}) 
 
 // Attach the version in force at the outcome: its clause, suspension and the
 // month the ticket belongs to. No such rule in that version means not measured.
-function settle(m, list) {
+function settle({ judgedMs, ...m }, list) {
   if (m.outcome === "PENDING" || m.outcome === "NOT_MEASURED") return m;
-  const at = Date.parse(m.outcomeAt);
+  const at = judgedMs ?? Date.parse(m.outcomeAt);
   const prepared = preparedAt(list, at);
   const rule = prepared?.rules.get(m.ruleId);
   if (!rule) {
@@ -170,9 +189,11 @@ function measureClock(t, metric, list, asOfMs) {
     ruleId = clock.rule.id;
     const { dueMs } = clock;
     const result = (outcome, at, reason) => {
-      const { lateIfPausesCounted, ...used } = clock.detail();
-      return measurement(t, ruleId, metric, outcome, at, clock, reason, {
-        ...used, satisfiedAt: iso(satisfied), metOnlyBecausePaused: outcome === "MET" && lateIfPausesCounted,
+      const { lateIfPausesCounted, exactlyUsed, ...used } = clock.detail();
+      const onTheDot = outcome === "FAILED" && at === dueMs && satisfied !== null && exactlyUsed;
+      const why = onTheDot ? "The time limit was used up at the due time. The ticket was finished later, although no counted time had passed in between." : reason;
+      return measurement(t, ruleId, metric, outcome, at, clock, why, {
+        ...used, ...(outcome === "FAILED" && at === dueMs ? { judgedMs: clock.judgedMs } : {}), satisfiedAt: iso(satisfied), metOnlyBecausePaused: outcome === "MET" && lateIfPausesCounted,
       });
     };
     if (dueMs !== null && dueMs < from) return result("FAILED", from, `The time limit had already passed when the ticket became ${priority}.`);
@@ -183,27 +204,69 @@ function measureClock(t, metric, list, asOfMs) {
   return measurement(t, ruleId, metric, "NOT_MEASURED", null, null, "No rule covers the ticket's priority.");
 }
 
+// Each resolution, and each repeated resolved status, starts a new report clock.
+// The first one that was settled before the next status event decides for good:
+// a report delivered in time, or a failure that was already on record. If none
+// was, the last resolution decides.
 function measureRca(t, list, asOfMs) {
-  const resolved = t.resolvedAt;
-  if (resolved === null) return null;
-  const priority = t.priorities.find((p) => resolved >= p.from && resolved < p.to).value;
-  const prepared = preparedAt(list, resolved);
-  const rule = prepared?.rules.get("RCA");
-  if (!rule || rule.priority !== priority) return null;
-  const cal = prepared.calendars.business;
-  const dueMs = closeOfNthBusinessDay(localDate(resolved, prepared.version.timeZone), rule.limitBusinessDays, cal);
-  const clock = { rule, startMs: resolved, dueMs, clockVersionId: prepared.version.id };
   const delivered = t.events.find((e) => e.type === "rca_delivered")?.at ?? null;
-  const result = (outcome, at, reason) => measurement(t, "RCA", "rca", outcome, at, clock, reason, {
-    satisfiedAt: iso(delivered), usedMinutes: Math.floor(countedMs(resolved, delivered ?? asOfMs, cal) / MINUTE),
-  });
-  if (delivered !== null && delivered <= dueMs) return result("MET", delivered, null);
-  if (dueMs > asOfMs) return result("PENDING", null, "Not due yet.");
-  if (delivered !== null) return result("FAILED", dueMs, "The root cause report was delivered late.");
-  if (t.events.some((e) => e.type === "rca_not_delivered")) {
-    return result("FAILED", dueMs, "The root cause report was recorded as not delivered.");
+  const refused = t.events.find((e) => e.type === "rca_not_delivered")?.at ?? null;
+  for (const { at: resolved, next } of t.resolutions) {
+    const priority = t.priorities.find((p) => resolved >= p.from && resolved < p.to).value;
+    const prepared = preparedAt(list, resolved);
+    const rule = prepared?.rules.get("RCA");
+    if (!rule || rule.priority !== priority) continue;
+    const cal = prepared.calendars.business;
+    const dueMs = closeOfNthBusinessDay(localDate(resolved, prepared.version.timeZone), rule.limitBusinessDays, cal);
+    const inTime = delivered !== null && delivered <= dueMs;
+    const settledAt = inTime ? delivered : Math.max(dueMs, delivered ?? refused ?? Infinity);
+    if (next !== Infinity && settledAt >= next) continue;
+
+    const clock = { rule, startMs: resolved, dueMs, clockVersionId: prepared.version.id };
+    const result = (outcome, at, reason) => measurement(t, "RCA", "rca", outcome, at, clock, reason, {
+      satisfiedAt: iso(delivered), usedMinutes: Math.floor(countedMs(resolved, delivered ?? asOfMs, cal) / MINUTE),
+      ...(at === dueMs && outcome !== "MET" ? { judgedMs: judgedInstant(dueMs, "business", cal) } : {}),
+    });
+    if (inTime) return result("MET", delivered, null);
+    if (dueMs > asOfMs) return result("PENDING", null, "Not due yet.");
+    if (delivered === null && refused === null) return result("UNKNOWN", dueMs, "Nothing records whether the root cause report was delivered.");
+    // A lost reopening could have moved the due date, so a failure cannot be confirmed.
+    if (!t.ticket.historyComplete) return result("UNKNOWN", dueMs, "The ticket's history is incomplete, so a missed root cause report cannot be confirmed.");
+    return result("FAILED", dueMs, delivered !== null ? "The root cause report was delivered late." : "The root cause report was recorded as not delivered.");
   }
-  return result("UNKNOWN", dueMs, "Nothing records whether the root cause report was delivered.");
+  return null;
+}
+
+/**
+ * Resolutions that met their limit and were reopened later: { ruleId, month, reopenedMonth }.
+ * The final outcome counts elsewhere, but the month they were met in must know.
+ */
+export function metThenReopened(ticket, list, asOfMs) {
+  const t = readTicket(ticket, asOfMs);
+  if (t.priority === null || !ticket.historyComplete || t.created > asOfMs) return [];
+  return t.statuses.filter((s) => s.value === "resolved" && s.to !== Infinity).flatMap((s) => {
+    const before = readTicket(ticket, s.to - 1);
+    const m = settle(measureClock(before, "resolution", list, s.to - 1), list);
+    if (m.outcome !== "MET") return [];
+    const { timeZone } = list.find((p) => p.version.id === m.versionId).version;
+    return [{ ruleId: m.ruleId, month: m.month, reopenedMonth: localDate(s.to, timeZone).slice(0, 7) }];
+  });
+}
+
+/**
+ * Whether missing evidence could hide an outcome of this ticket for a metric,
+ * in any month from its creation on: its history is incomplete, it has no
+ * priority, or it was resolved and nothing records a root cause report.
+ */
+export function mayHideOutcome(ticket, metric, list, asOfMs) {
+  const t = readTicket(ticket, asOfMs);
+  if (t.created > asOfMs) return false;
+  if (t.priority === null || !ticket.historyComplete) return true;
+  if (metric !== "rca" || t.events.some((e) => e.type === "rca_delivered" || e.type === "rca_not_delivered")) return false;
+  return t.resolutions.some(({ at }) => {
+    const priority = t.priorities.find((p) => at >= p.from && at < p.to).value;
+    return preparedAt(list, at)?.rules.get("RCA")?.priority === priority;
+  });
 }
 
 /** As measureTicket, with versions already prepared and asOf in milliseconds. */
@@ -211,7 +274,7 @@ export function measurePrepared(ticket, list, asOfMs) {
   const t = readTicket(ticket, asOfMs);
   if (t.created > asOfMs) return [];
   const out = [];
-  if (t.priority === null || ticket.historyComplete === false) {
+  if (t.priority === null || !ticket.historyComplete) {
     const reason = t.priority === null ? "The ticket has no recorded priority." : "The ticket's history is incomplete.";
     const prepared = preparedAt(list, t.created);
     for (const metric of ["response", "resolution"]) {

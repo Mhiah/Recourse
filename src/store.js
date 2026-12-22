@@ -1,9 +1,11 @@
 // Every storage key and what sits behind it. Storage has no permissions of its own, so
 // callers check the user's project permission first; see access.js.
+import { randomUUID } from "node:crypto";
 import { AppError } from "./errors.js";
 import { canonicalJson, verifySnapshot } from "./engine/index.js";
 
 const CLAIM_ID = /^([cs]-\d{4}-(?:0[1-9]|1[0-2]))-[0-9a-f]{16}$/;
+const LOCK_MS = 30000; // longer than the 25 seconds Forge gives a function called from a page
 const PART_CHARS = 60000; // at most 180 KB once encoded
 
 /** The month slot of a claim id, such as "c-2026-01", or null if it is not a claim id. */
@@ -12,7 +14,8 @@ export const slotOf = (claimId) => CLAIM_ID.exec(String(claimId))?.[1] ?? null;
 export function createStore(storage) {
   const keys = {
     config: (p) => `config:${p}`,
-    lock: (p) => `lock:${p}:sample`,
+    lock: (p) => `lock:${p}`,
+    taken: (p, token) => `lock:${p}:taken:${token}`,
     invoice: (p, month) => `invoice:${p}:${month}`,
     claim: (p, id) => `claim:${p}:${id}`,
     current: (p, slot) => `current:${p}:${slot}`,
@@ -24,15 +27,20 @@ export function createStore(storage) {
     config: async (p) => (await storage.get(keys.config(p))) ?? {},
     saveConfig: (p, config) => storage.set(keys.config(p), config),
 
-    // A lock left behind by a run that was cut off is taken over after a minute.
+    /** A token when the lock is ours, null when someone else has it. */
     async lock(p, now) {
-      if (await storage.create(keys.lock(p), { at: now })) return true;
+      const token = randomUUID();
+      if (await storage.create(keys.lock(p), { at: now, token })) return token;
       const held = await storage.get(keys.lock(p));
-      if (held && now - held.at < 60000) return false;
-      await storage.set(keys.lock(p), { at: now });
-      return true;
+      if (!held || now - held.at < LOCK_MS) return null;
+      // Left behind by a run that was cut off. Only one caller can take over a given lock.
+      if (!(await storage.create(keys.taken(p, held.token), { at: now }))) return null;
+      await storage.set(keys.lock(p), { at: now, token });
+      return token;
     },
-    unlock: (p) => storage.delete(keys.lock(p)),
+    async unlock(p, token) {
+      if ((await storage.get(keys.lock(p)))?.token === token) await storage.delete(keys.lock(p));
+    },
 
     async invoices(p) {
       const prefix = keys.invoice(p, "");
@@ -51,6 +59,8 @@ export function createStore(storage) {
       await storage.create(keys.claim(p, claim.id), claim);
       await storage.set(keys.current(p, slotOf(claim.id)), claim.id);
     },
+    /** Every draft ever made for a month. */
+    drafts: async (p, slot) => (await storage.list(`${keys.claim(p, slot)}-`)).map(({ value }) => value),
     async currentDrafts(p) {
       const prefix = keys.current(p, "");
       return (await storage.list(prefix)).map(({ key, value }) => ({ slot: key.slice(prefix.length), id: value }));

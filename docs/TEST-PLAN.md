@@ -19,3 +19,8 @@
 **Pass mark for the engine.** Zero on all four. Any failure is reported in the results with its seed, fixed or not.
 
 **Record.** Every run is saved with its seed range, commit, time and results, including failed runs.
+
+## Added after the first runs
+
+- A second, stronger control. It is the same checker, but it subtracts the credits printed on the invoice, claims nothing without an invoice, and leaves out tickets with missing records. The first control lacks these on purpose, so its error alone overstates how hard the task is. Quote both.
+- The decisive ticket is now compared as well.

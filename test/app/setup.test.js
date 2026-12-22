@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { FakeKvs, world } from "./fakes.js";
+import { confirmTerms, invoice, realWorld } from "./real.js";
 import { contractDocument, contractRowsIn } from "../../src/confluence/adf.js";
 import { storageFrom } from "../../src/kvs.js";
 import { AS_OF, INVOICES_BY_MONTH, MONTHS, TICKETS_LIST, VERSIONS, contractRows } from "../../src/sample/data.js";
@@ -51,7 +52,7 @@ test("pressing twice adds nothing, even at the same time", async () => {
 test("a run that failed part way carries on with only what is missing", async () => {
   const w = await world();
   w.jira.refuse = (i) => i % 3 === 0;
-  await assert.rejects(w.call("loadSample"), (e) => e.code === "SAMPLE_PARTIAL" && /30 of 45/.test(e.message));
+  await assert.rejects(w.call("loadSample"), (e) => e.code === "SAMPLE_PARTIAL" && /10 of 45/.test(e.message));
   assert.equal((await w.call("getSetup")).sampleLoaded, false);
   assert.deepEqual((await w.call("getContext")).months, []);
   w.jira.refuse = null;
@@ -63,7 +64,7 @@ test("tickets made just before a lost answer are found again, not made twice", a
   const w = await world();
   w.jira.loseAnswer = true;
   await assert.rejects(w.call("loadSample"), { code: "UPSTREAM" });
-  assert.equal(w.jira.issues.size, TICKETS_LIST.length);
+  assert.equal(w.jira.issues.size, 15);
   const mine = [...w.jira.issues.values()][0];
   w.as("tom").jira.add({}, { properties: mine.properties });
   w.as("ada");
@@ -77,6 +78,80 @@ test("a lock left by a run that was cut off is taken over", async () => {
   const w = await world();
   await w.app.store.lock("10001", w.time - 120000);
   assert.equal((await w.call("loadSample")).sampleLoaded, true);
+});
+
+test("the lock belongs to whoever took it, and an old one is taken over by one caller only", async () => {
+  const { app: { store } } = await world();
+  const first = await store.lock("1", 0);
+  assert.equal(await store.lock("1", 29000), null);
+  const taken = (await Promise.all([1, 2, 3].map(() => store.lock("1", 40000)))).filter(Boolean);
+  assert.equal(taken.length, 1);
+  await store.unlock("1", first);
+  assert.equal(await store.lock("1", 41000), null, "the first run may not remove the lock of the second");
+  await store.unlock("1", taken[0]);
+  assert.ok(await store.lock("1", 42000));
+});
+
+test("two invoices imported at once: none is lost without a message", async () => {
+  const w = await realWorld();
+  const files = ["CN1,2026-01,1,credit,4.1,x,-500.00,GBP", "CN2,2026-01,1,credit,4.1,x,-10.00,GBP"].map((l) => ({ csv: invoice(l) }));
+  const both = await Promise.all(files.map((f) => w.raw("importInvoice", f)));
+  assert.deepEqual(both.map((r) => r.ok || r.error.code).sort(), ["BUSY", true]);
+  await w.call("importInvoice", files[both.findIndex((r) => !r.ok)]);
+  const { invoice: stored } = await w.call("getReview", { month: "2026-01" });
+  assert.deepEqual(stored.id.split(", ").sort(), ["CN1", "CN2", "FEE"]);
+  const [source] = await w.app.store.invoice("10001", "2026-01");
+  assert.deepEqual([source.importedBy, source.importedAt], ["Ada Okoro", "2026-04-20T09:00:00.000Z"]);
+});
+
+test("a real contract cannot be confirmed while the sample is being added", async () => {
+  const w = await world();
+  let during;
+  w.jira.fail = (method, path) => {
+    if (path.includes("createmeta")) during ??= confirmTerms(w).then(() => "saved", (e) => e.code);
+    return null;
+  };
+  await w.call("loadSample");
+  assert.equal(await during, "BUSY");
+  assert.equal((await w.call("getContext")).sample, true);
+});
+
+test("sample tickets from a run that was cut off are never counted with a real contract", async () => {
+  for (const lagging of [false, true]) {
+    const w = await world();
+    w.jira.loseAnswer = true;
+    await assert.rejects(w.call("loadSample"), { code: "UPSTREAM" });
+    const made = [...w.jira.issues.values()];
+    assert.equal(made.length, 15);
+    if (lagging) w.jira.fail = (method, path) => (path.endsWith("search/jql") ? { status: 200, data: { issues: [] } } : null);
+    await confirmTerms(w);
+    w.jira.fail = null;
+    // A real ticket by someone else with the same property still counts.
+    const real = w.as("tom").jira.add({}, { properties: made[0].properties });
+    const { review } = await w.as("ada").call("getReview", { month: "2026-04" });
+    const { review: january } = await w.call("getReview", { month: "2026-01" });
+    const keys = new Set([review, january].flatMap((r) => r.findings.flatMap((f) => f.tickets.map((t) => t.key))));
+    assert.deepEqual([...keys], [real.key]);
+  }
+});
+
+test("loading stops itself before Forge would, and carries on when called again", async () => {
+  const w = await world();
+  let left = 25000;
+  w.timeLeft = () => left;
+  w.jira.fail = (method, path) => { if (path.endsWith("issue/bulk")) left -= 9000; return null; };
+  await assert.rejects(w.call("loadSample"), (e) => e.code === "SAMPLE_CONTINUE" && /30 of 45/.test(e.message));
+  left = 25000;
+  assert.equal((await w.call("loadSample")).sampleLoaded, true);
+  assert.equal(w.jira.issues.size, TICKETS_LIST.length);
+});
+
+test("editing the property of a sample ticket changes nothing", async () => {
+  const w = await world();
+  await w.call("loadSample");
+  const before = (await w.call("getReview", { month: "2026-01" })).review;
+  [...w.jira.issues.values()].forEach((i, n) => { i.properties["recourse.sample"].ticket.events = n % 2 ? [] : 5; });
+  assert.deepEqual((await w.call("getReview", { month: "2026-01" })).review, before);
 });
 
 test("the sample copes with other issue types and fields", async () => {

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { world } from "./fakes.js";
+import { STATUSES, world } from "./fakes.js";
+import { history, invoice, realWorld } from "./real.js";
 import { freeze, verifySnapshot } from "../../src/engine/index.js";
 
 const JAN = { month: "2026-01" };
@@ -8,6 +9,12 @@ async function loaded() {
   const w = await world();
   await w.call("loadSample");
   return w;
+}
+/** A real P1 ticket on a day of January, answered and resolved after some minutes. */
+function addTicket(w, day, respond, resolve, during = "2") {
+  const start = Date.UTC(2026, 0, day, 9);
+  const at = (m) => new Date(start + m * 60000).toISOString();
+  return w.jira.add({ created: at(0), status: STATUSES[3], labels: ["rca-delivered"] }, { history: history(at(respond), at(resolve), during) });
 }
 const issueNamed = (w, summary) => [...w.jira.issues.values()].find((i) => i.fields.summary === summary);
 
@@ -67,9 +74,7 @@ test("evidence that changed after the draft stops the approval", async () => {
   const w = await loaded();
   const draft = await w.call("prepareClaim", JAN);
   const issue = issueNamed(w, "Stock system unavailable overnight");
-  const { events } = issue.properties["recourse.sample"].ticket;
-  events[0].at = "2026-01-07T02:33:00.000Z";
-  events[1].at = "2026-01-07T02:33:00.000Z";
+  issue.fields.summary = "Stock system slow overnight";
   await assert.rejects(w.call("changeClaim", { id: draft.id, action: "approve" }), { code: "EVIDENCE_CHANGED" });
   assert.equal((await w.call("getClaim", { id: draft.id })).state, "Draft");
   assert.equal(await w.app.store.snapshot(draft.id), null);
@@ -160,7 +165,78 @@ test("someone who cannot see every ticket cannot approve", async () => {
   const w = await loaded();
   const draft = await w.call("prepareClaim", JAN);
   issueNamed(w, "Stock system unavailable overnight").hiddenFrom = ["ben"];
-  await assert.rejects(w.as("ben").call("changeClaim", { id: draft.id, action: "approve" }), { code: "EVIDENCE_CHANGED" });
+  await assert.rejects(w.as("ben").call("changeClaim", { id: draft.id, action: "approve" }), { code: "TICKETS_HIDDEN" });
+});
+
+test("sample tickets that are hidden or deleted make the review incomplete and stop a claim", async () => {
+  const w = await loaded();
+  assert.deepEqual((await w.call("getReview", JAN)).notices, []);
+  const met = issueNamed(w, "VPN refuses every connection");
+  met.hiddenFrom = ["ben"];
+  w.as("ben");
+  assert.match((await w.call("getReview", JAN)).notices[0], /incomplete: 1 sample ticket is hidden/);
+  await assert.rejects(w.call("prepareClaim", JAN), { code: "TICKETS_HIDDEN" });
+  const { id } = await w.as("ada").call("prepareClaim", JAN);
+  await assert.rejects(w.as("ben").call("changeClaim", { id, action: "approve" }), { code: "TICKETS_HIDDEN" });
+  assert.equal((await w.as("ada").call("changeClaim", { id, action: "approve" })).state, "Approved");
+});
+
+test("a claim made higher by hidden tickets is refused when an earlier draft shows it", async () => {
+  const w = await realWorld();
+  // 20 tickets, 4 responses missed. The target is 90%, so both credits are due.
+  for (let i = 1; i <= 20; i++) addTicket(w, i, i <= 4 ? 60 : 5, i <= 4 ? 300 : 90);
+  const { id, totalCents } = await w.call("prepareClaim", JAN);
+  assert.equal(totalCents, 150000);
+  await w.call("importInvoice", { csv: invoice("CN,2026-01,1,credit,4.1,x,-10.00,GBP") });
+  const lower = await w.call("prepareClaim", JAN);
+  assert.equal(lower.totalCents, 149000);
+  [...w.jira.issues.values()].at(-1).hiddenFrom = ["ben"];
+  w.as("ben");
+  assert.match((await w.call("getReview", JAN)).notices[0], /only the tickets you can see/);
+  await assert.rejects(w.call("changeClaim", { id: lower.id, action: "approve" }), { code: "TICKETS_HIDDEN" });
+  await w.call("importInvoice", { csv: invoice("CN,2026-01,1,credit,4.1,x,-5.00,GBP") });
+  await assert.rejects(w.call("prepareClaim", JAN), { code: "TICKETS_HIDDEN" }, "higher than an earlier draft that names a hidden ticket");
+  assert.notEqual(id, lower.id);
+});
+
+test("without the change history a missing report is unverified, and a fault in Jira is an error", async () => {
+  const w = await realWorld();
+  w.jira.add({ created: "2026-01-05T09:00:00.000+0000", status: STATUSES[3], labels: ["rca-not-delivered"] }, { history: history("2026-01-05T09:05:00Z", "2026-03-20T10:00:00Z") });
+  await w.call("importInvoice", { csv: invoice("I,2026-01,1,fee,,x,1.00,GBP") });
+  const rca = async () => (await w.call("getReview", JAN)).review.findings.find((f) => f.ruleId === "RCA");
+  assert.deepEqual([(await rca()).result, (await rca()).counts.total], ["MET", 0]);
+  const broken = (status) => (method, path) => (path.includes("changelog") ? { status, data: {} } : null);
+  w.jira.fail = broken(403);
+  const unsure = await rca();
+  assert.deepEqual([unsure.result, unsure.outstandingCents, unsure.counts.failed], ["UNVERIFIED", 0, 0]);
+  await assert.rejects(w.call("prepareClaim", JAN), { code: "NOTHING_TO_CLAIM" });
+  w.jira.fail = broken(429);
+  await assert.rejects(w.call("getReview", JAN), { code: "BUSY" });
+  w.jira.fail = broken(503);
+  await assert.rejects(w.call("getReview", JAN), { code: "UPSTREAM" });
+});
+
+test("a credit note after the approval stops the claim from being marked as sent, until a person confirms", async () => {
+  const w = await loaded();
+  const { id } = await w.call("prepareClaim", JAN);
+  await w.call("changeClaim", { id, action: "approve" });
+  assert.deepEqual((await w.call("getReview", JAN)).claim, { id, state: "Approved" });
+  await w.call("importInvoice", { csv: invoice("CN-1,2026-01,1,credit,7.2(a),Credit note,-99000.00,GBP") });
+  assert.equal((await w.call("getReview", JAN)).claim.figuresChanged, true);
+  assert.match((await w.action("getReviewSummary", { projectKey: "SUP", ...JAN })).claim.warning, /lower than the approved claim/);
+  await assert.rejects(w.call("changeClaim", { id, action: "send" }), (e) => e.code === "FIGURES_CHANGED" && /0\.00 GBP outstanding/.test(e.message));
+  assert.equal((await w.call("getClaim", { id })).state, "Approved");
+  const sent = await w.call("changeClaim", { id, action: "send", confirmed: true });
+  assert.deepEqual([sent.state, sent.history.at(-1).note], ["Sent", "Marked as sent without comparing it with today's figures."]);
+});
+
+test("a contract that excludes waiting time warns when no status was read as waiting", async () => {
+  const w = await realWorld();
+  addTicket(w, 5, 5, 90);
+  const notices = async () => (await w.call("getReview", JAN)).notices;
+  assert.match((await notices())[1], /Counted as the supplier's time: In Progress/);
+  addTicket(w, 6, 5, 90, "3");
+  assert.equal((await notices()).length, 1);
 });
 
 test("a running month and a month with nothing owed cannot be claimed", async () => {
