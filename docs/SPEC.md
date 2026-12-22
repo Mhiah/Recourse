@@ -100,3 +100,23 @@ Bad input (non-integer money, bad dates, no version in force during the month, d
 - `contract.js`: `parseContractTable(rows)`: rows = array of arrays of strings from the Confluence table → versions; format documented in that file; errors name the row
 - `claim.js`: `draftClaim(review)` → text and line items, copied only from the review, only findings with outstanding > 0, refuses an in-progress month; `nextState(claim, action, actor, at)` for Draft > Approved > Sent > Recovered | Disputed; `freeze(evidence)` canonical JSON + SHA-256 (`node:crypto`), `verifySnapshot`
 - `index.js`: re-exports
+
+## Clarifications
+
+Added when the engine, the answer key and the tests were compared. Each settles something the text above left open. Where readings differed in money, the one that claims less was chosen. `docs/RECONCILIATION.md` gives the reasons.
+
+1. **Invoice missing.** `grossCents`, `dueCents` and `outstandingCents` are 0, as for every `UNVERIFIED`. `unverifiedCents` is the amount after the monthly cap.
+2. **`totals.capCents`.** The smallest cap across the decisive versions, also when the invoice is missing. When no failure is decisive it is the cap of the latest version in force in the month, for display only.
+3. **`capped`** is true whenever the cap reduces a credit, wholly or partly.
+4. **Order of credit lines.** Invoice credit lines are applied in text order of their `id`, matching clauses first, then the rest. The order of rows on the invoice changes nothing. `creditLineIds` lists the lines in the order they were applied.
+5. **`totals.unmatchedCreditCents`** is the size of the month's credit lines that no due credit could absorb.
+6. **Ties.** Failures at the same instant are taken in text order of ticket key.
+7. **No clock rule.** If no version, or a version without the rule, is in force when the clock starts, the ticket is not measured for that rule.
+8. **RCA version.** The clock version is the one in force at the final resolution. A report delivered before the final resolution (for example before a reopening) is met.
+9. **`initialStatus` other than `new`** counts as responded at `createdAt`.
+10. **An invoice with no lines for the review month** is still a supplied invoice: nothing was credited. Only `null` means missing. The app should warn when the invoice has no line for the month.
+11. **Step 2 without unknown tickets.** Step 2 uses the latest target, so a failure under an earlier, looser target can give `UNVERIFIED` with no unknown ticket. Nothing is claimed.
+
+## Known limit
+
+An unknown ticket is dated at `createdAt` and counted under its known priority. If its real outcome was a met one in another month, or under another priority after a change, losing its history takes it out of N, and a small month can fall below target. So missing evidence can raise a claim in that case. See `docs/RECONCILIATION.md`.

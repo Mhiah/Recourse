@@ -6,7 +6,7 @@ The engine (`src/engine`) decides every amount. This layer reads Jira and Conflu
 - Every Jira and Confluence call is made as the signed-in user (`asUser()`), so nobody sees a ticket or page they could not open themselves. No `asApp()`.
 - Every resolver and action first checks the user's own project permission through `/rest/api/3/mypermissions`: `BROWSE_PROJECTS` to view, `ADMINISTER_PROJECTS` to confirm a contract, import an invoice, load sample data, or approve and move a claim. The project comes from the Forge context in resolvers, never from the browser payload. In actions, a project key given as input is only a request: it is checked the same way.
 - Approval lives in `src/claims/approve.js`, imported by the resolver only. No action or MCP tool can reach it, and a test proves that by walking the imports. Approval is refused during admin impersonation (`actorAccountId` present) and without a user account.
-- Storage has no permissions of its own, so every read of a claim or snapshot goes through the same check, and ticket details in a stored snapshot are hidden when the viewer cannot see that ticket (checked with a JQL search as the user).
+- Storage has no permissions of its own, so every read of a claim or snapshot goes through the same check, and ticket details in a stored snapshot are hidden when the viewer cannot see that ticket (checked by fetching the tickets as the user).
 
 ## Reading tickets
 - Jira priority names map to P1..P4: names that start P1..P4 as they are, else Highest/Critical/Blocker P1, High/Major P2, Medium P3, Low/Lowest/Minor/Trivial P4; anything else null, which makes the ticket unverified, not failed.
@@ -20,10 +20,16 @@ The engine (`src/engine`) decides every amount. This layer reads Jira and Conflu
 Jira does not let an app backdate a ticket. Sample tickets carry their timeline in the issue property `recourse.sample`. It is used only when the issue id is in the list this app stored when it created the samples. With the sample contract active only sample tickets are reviewed; with a real contract they are left out. Everything is labelled as sample data.
 
 ## Contract
-Read from the Confluence page as `atlas_doc_format`, rows taken from every table whose header matches, parsed by the engine. The person confirms exactly what the server read: the server reads the page again and compares version and SHA-256 (of the page body) before saving. If the page has changed since, the review says so and keeps using the confirmed terms.
+Read from the Confluence page as `atlas_doc_format`, rows taken from every table whose header matches, parsed by the engine. The person confirms exactly what the server read: the server reads the page again and compares version and SHA-256 (of the page body, without the table ids Confluence makes up on each read) before saving. The sample contract is confirmed by the administrator who loads the sample. If the page has changed since, the review says so and keeps using the confirmed terms.
 
 ## Storage keys (`@forge/kvs`)
-`config:{projectId}` contract and sample state; `invoice:{projectId}:{month}`; `claim:{projectId}:{claimId}`; `snapshot:{claimId}:{part}` frozen evidence, written once (`FAIL_IF_EXISTS`), split so no value passes 200 KB; `move:{claimId}:{state}` written once, so two people cannot move the same claim at the same time.
+- `config:{projectId}`: confirmed contract and sample state.
+- `invoice:{projectId}:{month}`: the invoices imported for that month.
+- `claim:{projectId}:{claimId}`: a draft, never changed. The claim id comes from the evidence hash, so the same evidence gives the same draft.
+- `current:{projectId}:{slot}`: the latest draft of a month. A slot is a month, kept apart for sample and real contracts.
+- `move:{projectId}:{slot}:{step}`: Approved, Sent or Closed (recovered or disputed), written once (`FAIL_IF_EXISTS`), so two people cannot make the same step and a month has at most one approved claim.
+- `snapshot:{claimId}:{part}`: frozen evidence, written once, split so no value passes 200 KB.
+- `lock:{projectId}`: held while sample data loads, taken over if a run was cut off.
 
 ## Claims
 Approving recomputes the review from live data. If it no longer matches the draft, it refuses and asks for a new draft. Otherwise it freezes contract terms with page version, tickets, invoice, review and claim text with a SHA-256.
