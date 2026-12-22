@@ -1,0 +1,11 @@
+Section,Item,Value,Target,Credit,Clause
+Version,Example terms,2027-01-01,,,
+Setting,Time zone,UTC,,,
+Setting,Currency,USD,,,
+Setting,Business days,Mon-Fri,,,
+Setting,Business hours,09:00-17:00,,,
+Setting,Monthly fee,10000.00,,,
+Setting,Monthly cap,12%,,,
+Setting,Pause for customer,No,,,
+Rule,P1 response,3 minutes 24x7,90%,5%,4.1
+Rule,P1 resolution,6 minutes 24x7,90%,10%,5.1

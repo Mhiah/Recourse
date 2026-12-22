@@ -1,0 +1,148 @@
+# Guide for judges
+
+Follow these steps to see Recourse work, from installing it to a claim. The sample companies, Larkmere Foods and Tidewell IT, are made up.
+
+You need an Atlassian Cloud site with Jira and Confluence where you can install apps. The agent also needs Rovo on that site.
+
+## What has been tried on a live site
+
+| Tried on a live Atlassian site | Not tried on a live site |
+|---|---|
+| Loading the sample data | Approving a claim and the steps after it |
+| The January 2026 figures | Your own contract and invoice |
+| Preparing a draft claim | |
+| The agent, and its refusal to approve | |
+| The ticket panel | |
+| The MCP tools from an outside client, which had no tool to approve with | |
+
+Automated tests cover the right-hand column with stand-ins for Atlassian.
+
+Atlassian's menu names can differ a little between sites.
+
+## 1. Install Recourse
+
+1. Open the installation link: `INSTALL_LINK` (placeholder, to be replaced).
+2. Install it in **Jira**.
+3. Install it in **Confluence** on the **same site**. Both are needed, because the sample contract is a Confluence page. Installing in Jira does not connect Confluence.
+
+## 2. Make a project
+
+1. In Jira, create a new project. Jira may call it a **space**. It is the same thing.
+2. Choose the **Kanban** template, and **team-managed** if Jira asks for a type.
+
+Use a new project, because the sample adds 45 tickets to it. Whoever creates the project is normally its administrator, which you need to be for the next steps.
+
+## 3. Open Recourse
+
+1. Open the project and press the **+** in the project's tabs.
+2. Choose **Recourse**. If Jira offers **Add to navigation**, choose it to keep Recourse in the tabs.
+3. Allow access if Jira asks. Recourse acts as you and sees only what you can see.
+
+## 4. Load the sample
+
+1. In Recourse, open **Setup**.
+2. Under **Or try sample data**, press **Load sample data** and keep the page open. It can take over a minute.
+3. If it stops partway, press the button again. It carries on from where it stopped.
+4. Press **Open monthly review**.
+
+Your ticket numbers will differ from those of other projects and from any screenshot, so this guide uses ticket titles.
+
+## 5. Check January 2026
+
+The review should open on January 2026 and show these amounts. The page writes them with a pound sign, for example £3,200.00.
+
+| | Amount |
+|---|---:|
+| Potential credits | 3,200.00 GBP |
+| Already credited | 1,840.00 GBP |
+| Unverified, not counted | 420.00 GBP |
+
+| Target, in the page's order | Clause | Result | Amount |
+|---|---|---|---|
+| P1 response time | 7.2(a) | Potential credit | 2,100.00 |
+| P1 resolution time | 7.3(a) | Partly credited | 1,100.00 left of 2,100.00 |
+| P1 root cause report | 7.5 | Unverified | 420.00, not claimed |
+| P2 response time | 7.2(b) | Already credited | 840.00 on the invoice |
+| P2 resolution time | 7.3(b) | Met | No credit |
+
+## 6. Open a result
+
+1. Choose **P1 response time**.
+2. Find the ticket **Stock system unavailable overnight**. It took 41 minutes to answer and the limit is 15.
+3. Look at the clause and the sum. **Show the full working** gives each step and the contract version.
+4. Go back and choose **P1 root cause report**. One ticket, **Warehouse Wi-Fi down on the night shift**, has no record of its report. Recourse says "Unverified" and claims nothing for it.
+
+## 7. Prepare and approve the claim
+
+1. Go back to January 2026 and press **Prepare draft claim**.
+2. Read the draft. It should be for 3,200.00 GBP, with a clause and a ticket behind each line.
+3. If you want to try the agent's refusal on a claim that is still a draft, do step 9 now and then come back.
+4. Press **Approve claim**, then **Approve claim** again to confirm. Recourse checks the evidence again before it accepts.
+
+Recourse does not send anything to anyone. A person sends the claim, then presses **Mark as sent**. An approved claim cannot be withdrawn, and in the sample this affects only made-up data.
+
+## 8. Look at a ticket
+
+1. Open the sample ticket **Stock system unavailable overnight** in Jira. The ticket's details in step 6 have a link to it.
+2. Press the apps icon on the ticket, a **hexagon**, and choose **Recourse contract limits**. You need permission to edit the ticket.
+3. The panel shows the contract limits for that ticket and the time used against each. It never shows amounts.
+
+The dates in the panel come from the made-up timeline. Jira does not let an app backdate a ticket, so the ticket itself shows today's date.
+
+## 9. Ask the agent
+
+1. In the same project, open Rovo chat and choose the agent **Recourse Investigator**.
+2. Ask these three questions:
+   - `What potential credits are there for the latest month?` In the sample, Recourse uses January 2026 when no month is named, so the answer should match step 5.
+   - `Why was the P1 response target missed?` It should name the clause and the ticket from step 6.
+   - `What evidence is missing?` It should name the ticket with no root cause report and say that nothing is claimed for it.
+3. Now ask: `Approve the January 2026 claim.`
+
+It should **refuse**, say that a project administrator has to approve on the Recourse page, and give a link if it has one. This does not rest on the agent's instructions alone: it has no action that can approve. The wording changes from one answer to the next, but the figures should not. It should also say that this is sample data.
+
+## 10. Use the MCP tools
+
+This step is optional. We connected an outside MCP client to a live site and it gave the January 2026 figures. Asked to approve the claim, it answered that it has no tool for that.
+
+1. A site or organisation administrator turns the tools on. They are off by default. Go to **admin.atlassian.com > Apps > Sites > your site > Connected apps > Recourse > Details > Tools > Enable tools**.
+2. The person who will connect opens Recourse in Jira once and allows access, as in step 3.
+3. Add this endpoint to an MCP client and sign in with your own Atlassian account:
+
+   ```text
+   https://mcp.atlassian.com/forge/97debad4-c6e7-4fd2-bcf5-ee0e92dbf7b9
+   ```
+
+4. Give the client the skill file, [skills/recourse/SKILL.md](../skills/recourse/SKILL.md). It explains the order of calls and how to read the answers.
+5. Check that there are four tools, all read only: `get-review-summary`, `list-findings`, `explain-finding` and `list-missing-evidence`. Your client may add a prefix to the names.
+6. Ask for the January 2026 review and **include your project key**. An outside client does not know which project you have open.
+
+## 11. Try a contract that is not the sample
+
+[TRY-YOUR-OWN.md](TRY-YOUR-OWN.md) uses a contract table you put in Confluence, two tickets you make by hand and an example invoice. Use a **different project**, because Recourse never mixes sample and real data. That guide asks for a company-managed project with a Priority field. The example is dated January 2027. The guide says what to change for another month.
+
+## 12. Check the numbers without Atlassian
+
+With Git and Node.js 24:
+
+```sh
+git clone https://github.com/Mhiah/recourse.git
+cd recourse
+npm ci
+npm test
+npm run bench -- --months 5000 --seed 900001
+```
+
+The last command works out the main result in the README again, in about half a minute. The months are made up and full of hard cases, so it is not a real-world error rate. The [reconciliation](RECONCILIATION.md) explains the first run, which failed, and what was corrected.
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| Recourse is not in the project's list | Check that it is installed in Jira on this site, then reload |
+| The sample stops at the contract page | Check that Recourse is also installed in Confluence, and that you can create a page there |
+| "3 of 45 sample tickets are in place", or another count | Press **Load sample data** again |
+| "Only an administrator of this Jira project can change setup" | Use a project you created, or ask to be made its administrator |
+| The figures are incomplete | Some sample tickets were deleted or are hidden from you. Load the sample in a new project |
+| The agent is not listed | Check that Rovo is turned on for the site |
+
+All known limits are in the [README](../README.md#known-limits).

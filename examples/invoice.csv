@@ -1,0 +1,3 @@
+invoice_id,month,line_id,type,clause,description,amount,currency
+EX-2027-01,2027-01,1,fee,,Monthly support fee,10000.00,USD
+EX-2027-01,2027-01,2,credit,4.1,Credit already given for P1 response,-200.00,USD

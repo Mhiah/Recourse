@@ -221,7 +221,7 @@ export function reviewMonth({ versions, tickets, invoice = null, month, asOf }) 
       if (f.creditedCents > 0) f.result = f.outstandingCents > 0 ? "PARTLY_CREDITED" : "ALREADY_CREDITED";
       if (f.dueCents === 0) f.reason = f.capped ? "CAP_REACHED" : "NO_AMOUNT";
       f.steps.push({ label: "Already credited on the invoice", value: `${formatCents(f.creditedCents)} ${currency}` });
-      f.steps.push({ label: "Still owed", value: `${formatCents(f.outstandingCents)} ${currency}` });
+      f.steps.push({ label: "Potential credit", value: `${formatCents(f.outstandingCents)} ${currency}` });
     }
   } else {
     for (const f of due) {

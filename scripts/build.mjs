@@ -10,7 +10,7 @@ const app = join(dirname(fileURLToPath(import.meta.url)), "../static/app");
 const out = join(app, "build");
 const keepMock = process.argv.includes("--mock");
 
-const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#2B3FE0" d="M3 2h13l5 5v15H3z"/><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="square" d="M15.8 9.2A5.2 5.2 0 1 0 17 13.4M17.2 6.8v3.4h-3.5"/></svg>\n`;
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#14151a" d="M3 2h13l5 5v15H3z"/><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="square" d="M15.8 9.2A5.2 5.2 0 1 0 17 13.4M17.2 6.8v3.4h-3.5"/></svg>\n`;
 
 // The stylesheets are the ones the development page links to, in the same order.
 const page = await readFile(join(app, "index.html"), "utf8");

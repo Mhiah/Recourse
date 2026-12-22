@@ -1,0 +1,172 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # stops at the first failing command, also inside a pipe
+
+# Node 24 is the runtime named in manifest.yml.
+# "forge lint" and "forge deploy" need an Atlassian login, so neither runs here.
+jobs:
+  test:
+    name: Tests (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [engine, spec, fuzz, app]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:${{ matrix.suite }}
+        env:
+          # New fuzz cases on every run. A failure prints the seed and the reduced case.
+          FUZZ_SEED: ${{ matrix.suite == 'fuzz' && github.run_number || 20260105 }}
+
+  benchmark:
+    name: Benchmark (1,000 months)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Exits with an error if any month differs from the answer key.
+      - run: npm run bench -- --months 1000
+
+  build:
+    name: Build and manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # The audit job excuses one advisory because prosemirror is not in the built page.
+      - name: Check that prosemirror is not in the page
+        run: |
+          test -s static/app/build/app.js
+          if grep -qi prosemirror static/app/build/app.js; then
+            echo "prosemirror is in the built page: remove the exception in the audit job"
+            exit 1
+          fi
+      # Atlassian's own manifest checks, without the CLI. This is less than "forge lint":
+      # it does not compare the scopes with the API calls in the code.
+      - name: Validate manifest.yml
+        run: |
+          node --input-type=module <<'EOS'
+          import manifest from '@forge/manifest';
+          const { success, errors } = await new manifest.FullValidationProcessor({ deprecatedRuntimes: [] }).process();
+          for (const e of errors ?? []) console.log(`${e.level}: line ${e.line}: ${e.message}`);
+          console.log(success ? 'manifest.yml is valid' : 'manifest.yml is not valid');
+          process.exitCode = success ? 0 : 1;
+          EOS
+
+  audit:
+    name: npm audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # The full list, for the log only.
+      - run: npm audit --omit=dev || true
+      # Fails on any high or critical advisory in a production dependency, except these.
+      # GHSA-c8x8-7fp4-3x9w: prosemirror-view, pulled in by @forge/bridge. No release of
+      # @forge/bridge 7 avoids it, and it is not in the built page (the
+      # build job checks). Remove it here once fixed.
+      - name: Check high and critical advisories
+        run: |
+          npm audit --omit=dev --json > "$RUNNER_TEMP/audit.json" || true
+          node --input-type=module <<'EOS'
+          import { readFileSync } from 'node:fs';
+          const allowed = ['GHSA-c8x8-7fp4-3x9w'];
+          const report = JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/audit.json`, 'utf8'));
+          if (!report.vulnerabilities) throw new Error(`npm audit gave no result: ${JSON.stringify(report.error ?? report)}`);
+          const advisories = Object.values(report.vulnerabilities).flatMap((v) => v.via).filter((v) => typeof v === 'object');
+          const serious = [...new Map(advisories.filter((a) => ['high', 'critical'].includes(a.severity)).map((a) => [a.url, a])).values()];
+          const open = serious.filter((a) => !allowed.includes(a.url.split('/').pop()));
+          for (const a of serious) console.log(`${open.includes(a) ? 'FAIL' : 'known'} ${a.severity} ${a.name}: ${a.title} ${a.url}`);
+          console.log(`${open.length} new high or critical advisories`);
+          process.exitCode = open.length ? 1 : 0;
+          EOS
+
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SEMGREP_SEND_METRICS: "off"
+      SEMGREP_ENABLE_VERSION_CHECK: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The public rules at a fixed commit, so no account is needed and results do not
+      # change by themselves.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: semgrep/semgrep-rules
+          ref: bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3
+          path: semgrep-rules
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install semgrep==1.190.0
+      # A rule that passes its time limit is skipped with only a warning, so the limit is
+      # well above the default of 5 seconds.
+      # The three rules left out also fire on safe code here (an escaped pattern, lookups
+      # in the app's own tables, links the page made itself). The last step still lists
+      # them, with the developer scripts, without failing the job.
+      - name: Security rules
+        run: >
+          semgrep scan --error --timeout 60 --exclude semgrep-rules --exclude scripts
+          --config semgrep-rules/javascript/lang/security
+          --config semgrep-rules/javascript/browser/security
+          --config semgrep-rules/javascript/node-crypto
+          --config semgrep-rules/typescript/mcp
+          --config semgrep-rules/generic/secrets
+          --config semgrep-rules/html/security
+          --config semgrep-rules/yaml/github-actions/security
+          --exclude-rule semgrep-rules.javascript.lang.security.audit.detect-non-literal-regexp
+          --exclude-rule semgrep-rules.javascript.lang.security.audit.unsafe-dynamic-method
+          --exclude-rule semgrep-rules.javascript.browser.security.js-open-redirect-from-function
+          .
+      - name: All JavaScript rules, for information
+        if: always()
+        run: semgrep scan --timeout 60 --exclude semgrep-rules --config semgrep-rules/javascript .

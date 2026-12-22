@@ -1,0 +1,229 @@
+# Recourse
+
+Recourse is an app for Jira and Confluence that compares an IT supplier's contract with your tickets and invoices, shows the potential service credits for each month, and drafts a claim for a person to approve.
+
+It is built on Atlassian Forge and entered in Codegeist 2026, Apps for Business Teams.
+
+- **Install it:** `INSTALL_LINK` (placeholder, to be replaced with the installation link)
+- **Watch the video:** `VIDEO_LINK` (placeholder, to be replaced with the video link)
+- **Step by step for judges:** [docs/JUDGES.md](docs/JUDGES.md)
+
+## Main result
+
+We generated 5,000 months of supplier tickets, contracts and invoices, each with an answer key. Recourse and two simpler calculators then worked out the claim for every month.
+
+| 5,000 months, 95,384 tickets | Recourse | Simple calculator | Careful calculator |
+|---|---:|---:|---:|
+| Months where it claimed too much | **0** | 4,451 | 2,618 |
+| Months where it claimed too little | **0** | 36 | 63 |
+| Total of all money errors, see note | **0.00** | 10,000,183.81 | 5,038,237.85 |
+| Wrong results, out of 24,938 | **0** | 16,265 | 13,095 |
+
+Source: [bench/results/final-strict.json](bench/results/final-strict.json), seeds 900001 to 905000. The file calls the three columns `engine`, `control` and `strongerControl`. The correct claims add up to 2,729,280.71. Contracts are in US dollars, euros or pounds, and the money totals add them without conversion, so use them only to compare the columns.
+
+- The **simple calculator** is our idea of a basic spreadsheet. It uses only the latest contract version, does not pause for time spent waiting on the customer, ignores periods when credits are suspended, ignores credits already on the invoice and treats missing records as failures.
+- The **careful calculator** is the fairer comparison. It subtracts the credits on the invoice, claims nothing when there is no invoice and leaves out tickets with missing records. It keeps the other three shortcuts.
+- We wrote both. Neither is a product on sale.
+
+**How to read this honestly**
+
+- The months are made up and packed with hard cases on purpose. This is not a real-world error rate, for Recourse or for spreadsheets.
+- The very first run **failed 277 of 1,012 months**. The claim totals and results matched, but other figures in the working did not. That run is kept in [bench/results/first-run.json](bench/results/first-run.json).
+- The answer key was corrected in places, in some cases with the engine's answer already known. The disagreements, and which side was changed, are in [docs/RECONCILIATION.md](docs/RECONCILIATION.md).
+- Zero differences means the calculation and the answer key agree on these months. A mistake that both share would not show. Reviewers found some of those by hand, and they were fixed.
+- The benchmark tests the calculation only. It does not test reading Jira, the contract table or the invoice file, or the wording of the claim.
+
+## For judges, start here
+
+| What to look at | Where | How to check it |
+|---|---|---|
+| The app working | [docs/JUDGES.md](docs/JUDGES.md) | Install it, load the sample and compare January 2026 with the figures there |
+| The main result | [bench/results/final-strict.json](bench/results/final-strict.json) | `npm run bench -- --months 5000 --seed 900001` works out the same figures again, in about half a minute |
+| What went wrong on the way | [docs/RECONCILIATION.md](docs/RECONCILIATION.md) and `bench/results/first-run.json` | Read the table of disagreements |
+| The agent (Best Agents) | `rovo:agent` in [manifest.yml](manifest.yml), [src/actions.js](src/actions.js) | Ask Recourse Investigator for the latest month, then ask it to approve the claim. It should refuse |
+| The MCP tools (Best app with Atlassian MCP) | `rovo:mcp` in [manifest.yml](manifest.yml), [skills/recourse/SKILL.md](skills/recourse/SKILL.md) | Four tools, all read only. Steps to connect are in docs/JUDGES.md |
+| Only a person can approve | [src/claims/approve.js](src/claims/approve.js) | `npm run test:app` includes a test that no action can reach this code |
+| Every permission and its reason | [docs/SCOPES.md](docs/SCOPES.md) | Compare it with `permissions` in manifest.yml |
+| Your own contract, not the sample | [docs/TRY-YOUR-OWN.md](docs/TRY-YOUR-OWN.md) | Two tickets, one Confluence table and an example invoice |
+| What it cannot do | [Known limits](#known-limits) | Listed in full below |
+
+## The problem
+
+A support contract often says how fast a supplier must answer and fix problems. If the supplier misses those targets, the customer may be entitled to a service credit: money off the bill.
+
+Checking this is slow work. The targets are in the contract, the times are in the tickets, and the credits already given are on the invoice. Someone has to bring the three together every month and allow for working hours, holidays, time spent waiting on the customer, contract changes and a monthly cap. If nobody checks, a credit that could have been claimed may never be asked for. Claiming too much is a problem too, because it damages trust with the supplier.
+
+**A public example.** On 30 January 2026 the FDIC Office of Inspector General published report [AUD-26-02](https://www.fdicoig.gov/sites/default/files/reports/2026-02/AUD-26-02%20Oversight%20of%20the%20Infrastructure%20Support%20Services%20Contract%20-%20REDACTED%20FINAL%20FOR%20PUBLICATION_V.5_.pdf) on the oversight of an IT support contract. It covers a $300 million agreement and gives an estimate of **$2,000,375 in potential service level credits**. The report says the amount is subject to review and approval, so it is an estimate and not a settled sum. The FDIC is a US government agency. It has no connection with Recourse, and we mention the report only because it describes this kind of problem.
+
+## How it works
+
+1. **Contract.** An administrator writes the terms in a table on a Confluence page. Recourse reads the table, and the administrator checks and confirms it. Only confirmed terms are used. If the page changes later, Recourse says so.
+2. **Tickets.** Recourse reads the Jira tickets and their history: when each was opened, answered, paused and resolved, and at what priority.
+3. **Invoice.** The administrator imports the supplier's invoice as a CSV file, so credits already given are taken off.
+4. **Review.** For each month, Recourse shows every target with its clause, the actual performance, the tickets behind it and the calculation.
+5. **Claim.** Once the month has ended, someone prepares a draft claim. A project administrator reads it and approves it. Recourse then keeps the evidence with a SHA-256 fingerprint. Recourse never contacts the supplier: a person sends the claim and marks it as sent.
+
+It checks up to five targets: response and resolution for P1 and P2 tickets, and the root cause report for P1 tickets.
+
+### Rules it follows
+
+- **Code calculates every amount.** The agent is told to explain only what the code returns, and never to add, estimate or round.
+- **The monthly cap is applied.** Credits for a month never go over the limit in the contract.
+- **Unverified is not a breach.** If missing records could change a result, or a missed target has no invoice to check against, it is "Unverified" and nothing is claimed for it. Missing ticket records can never raise a claim.
+- **A person approves.** Neither the agent nor an MCP tool can approve, send or close a claim.
+- **Whole cents only.** Money is held as whole cents and credits are rounded down, so rounding never adds to a claim.
+- **They are potential credits.** The customer and the supplier decide what is owed.
+
+The full rules are in [docs/SPEC.md](docs/SPEC.md).
+
+## How it uses Forge
+
+| Part | Forge module | What it does |
+|---|---|---|
+| Recourse page | `jira:projectPage` | Monthly review, claims and setup, inside a Jira project |
+| Recourse contract limits | `jira:issuePanel` | The contract limits and time used for one ticket. It shows no amounts |
+| Recourse Investigator | `rovo:agent` | Answers questions about a month and prepares a draft when asked |
+| Recourse tools | `rovo:mcp` | Lets MCP clients outside Jira read the same reviews |
+| Actions | `action` | The five functions behind the agent and the tools |
+
+| Action | Agent | MCP | Changes anything? |
+|---|---|---|---|
+| `get-review-summary` | Yes | Yes | No |
+| `list-findings` | Yes | Yes | No |
+| `explain-finding` | Yes | Yes | No |
+| `list-missing-evidence` | Yes | Yes | No |
+| `draft-claim` | Yes | No | Prepares a draft only |
+
+The MCP tools are off until a site or organisation administrator turns them on. [skills/recourse/SKILL.md](skills/recourse/SKILL.md) tells an MCP client how to use them. Confirmed terms, invoices and claims are kept in Forge storage.
+
+### Permissions, and why
+
+Every call to Jira and Confluence is made as the signed-in person, so Recourse can read only the tickets and pages that person can open. The confirmed terms and amounts are shown to people who can open the contract page, and to administrators of the Jira project. The sample is shown to everyone in the project.
+
+The app sends nothing outside Atlassian and asks for no admin or delete scope. If an administrator turns on the MCP tools, a client that someone connects receives the answers it asks for.
+
+| Scope | Why |
+|---|---|
+| `read:jira-work` | Read tickets, their history and the person's project permissions |
+| `write:jira-work` | Create the sample tickets. Nothing else writes to Jira |
+| `read:jira-user` | Record the name of the person who confirms, imports, drafts or approves |
+| `read:page:confluence` | Read the contract page and check whether it has changed |
+| `search:confluence` | Find the contract page by title |
+| `read:space:confluence` | Choose a space for the sample contract page |
+| `write:page:confluence` | Create the sample contract page. Nothing else writes to Confluence |
+| `storage:app` | Keep confirmed terms, invoices, claims and evidence |
+
+## Set it up and try it
+
+### Install it
+
+1. Open `INSTALL_LINK` and install Recourse in **both Jira and Confluence** on the same site. Installing it in one does not connect the other.
+2. Open Recourse in a Jira project that you administer and allow access when asked.
+3. In **Setup**, press **Load sample data**. It adds 45 tickets, a contract page and invoices for a made-up company and its made-up supplier.
+
+[docs/JUDGES.md](docs/JUDGES.md) has the full steps and the figures to expect. To use your own terms, follow [docs/TRY-YOUR-OWN.md](docs/TRY-YOUR-OWN.md) in a different project, because sample and real data are never mixed.
+
+### Run the code
+
+You need Git and Node.js 24, the version Forge runs. No Atlassian account is needed for the tests and the benchmark.
+
+```sh
+git clone https://github.com/Mhiah/recourse.git
+cd recourse
+npm ci
+npm test
+```
+
+### Deploy your own copy
+
+You need the Forge CLI and an Atlassian site. Your copy needs its own app id, which `forge register` writes into `manifest.yml`. If you use the MCP tools, the endpoint in the skill file must then have that id too.
+
+```sh
+forge register
+npm run deploy
+forge install -p jira
+forge install -p confluence
+```
+
+Use `npm run deploy`, not `forge deploy` by itself, because the page must be built first. More detail is in [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Tests and checks
+
+| Command | What it checks |
+|---|---|
+| `npm test` | All the tests below |
+| `npm run test:engine` | The calculation: calendars, clocks, contract and invoice reading, and claims |
+| `npm run test:spec` | Tests written from the specification, including every mix of due and not due across five targets |
+| `npm run test:fuzz` | Random months: a claim stays within the cap, missing ticket records never raise it, money is whole cents, and every amount has a clause, a contract version and a ticket |
+| `npm run test:app` | Permissions, setup, claims, the actions and the example files, against stand-ins for Jira, Confluence and Forge storage |
+| `npm run bench -- --months 1000` | The benchmark. It stops with an error if any month differs from the answer key |
+| `npm run bench -- --months 0 --year` | One made-up supplier over 12 months |
+| `node bench/selfcheck.js` | The benchmark's own generator, without the engine |
+| `npm run build` | Builds the page for Forge |
+
+Each benchmark run writes its result to `bench/results/`. To try other random cases, set `FUZZ_SEED` or `FUZZ_RUNS` before the fuzz tests.
+
+[.github/workflows/ci.yml](.github/workflows/ci.yml) is set up to run the tests, a 1,000-month benchmark, the build, a manifest check, an npm audit and a Semgrep security scan on each push and pull request to `main`. The audit allows one known advisory in a package that `@forge/bridge` brings in. The reason is written in that file.
+
+## Known limits
+
+**What has been tried**
+
+- All data so far is made up. Recourse has not been used with a real supplier's contract or invoice.
+- On a live Atlassian site we have tried the sample load, the January figures, a draft claim, the agent and its refusal to approve, the ticket panel, and the MCP tools from an outside client. Nothing else has been tried on a live site, including approving a claim.
+
+**Evidence and results**
+
+- **Hidden tickets.** Jira does not say when tickets are hidden from a person. On a real contract, an approver who cannot see some tickets is only warned that hidden tickets can change the result, so the claim could be too high. Approval is refused only when Recourse can tell: a ticket already in the draft is hidden, or an earlier, lower draft names a hidden ticket. The approver should be someone who can see every ticket in the project.
+- **A limit used up exactly at closing time counts as missed**, even if the work was finished that evening and no counted time had passed. The ticket's reason says so, and a supplier may dispute it.
+- **Reversed credits count as two credits.** If a credit on the invoice is later reversed, both lines are counted. This can only make the claim too small.
+- **Missing records hold back real credits.** A real credit can stay "Unverified" until the records are found. This is on purpose.
+- After a mid-month change to a stricter target, a result can say evidence is missing when no ticket is incomplete. Nothing is claimed for it.
+- If the file for a month leaves out some of the supplier's credits, Recourse cannot know, and the claim can be too high. The review page warns when the month has no fee line, but not in every case.
+
+**Reading Jira**
+
+- **Waiting statuses are recognised from English names only**, such as "Waiting for customer". "On hold", or a name in another language, counts as the supplier's time, which could make a claim too high. Recourse shows a notice only if the contract excludes waiting time and no ticket was in a status it recognised.
+- Priorities are also recognised by name: P1 to P4, or English names such as Highest, Critical and High. A ticket with any other name counts as having evidence missing.
+- A reply means the first move to a status outside Jira's "To do" category. A comment does not count.
+- Root cause reports are tracked with the labels `rca-delivered` and `rca-not-delivered`, which someone has to add.
+- A month with more than 1,000 matching tickets, or one that takes over about 20 seconds to read, gives an error and no figures.
+
+**Contract and invoices**
+
+- Each Jira project has one contract. Only P1 and P2 targets are checked, and the root cause report only for P1. Other terms, such as uptime, are not covered.
+- The contract has to be typed into a set table in Confluence. Recourse does not read a PDF or ordinary contract wording.
+- Invoices must be CSV files with set columns, up to 400 KB, in the contract's currency.
+- Up to 24 months can be reviewed.
+
+**Claims**
+
+- **An approved claim cannot be withdrawn**, and each month can have only one approved claim.
+- The person who prepared a draft can also approve it, if they are a project administrator.
+- A claim cannot be drafted until the month has ended.
+- Recourse does not send the claim or collect the credit.
+
+**Agent and MCP**
+
+- The agent writes its answers in its own words. The figures come from the code, but check the page before relying on an answer.
+- The Rovo description block in `manifest.yml` is commented out, because Forge CLI 16.2.0 rejects it.
+
+## Project layout
+
+| Path | What is there |
+|---|---|
+| `manifest.yml` | The Forge modules, agent, tools and scopes |
+| `src/engine/` | The calculation. It has no Forge code and makes no network calls |
+| `src/jira/`, `src/confluence/` | Reading tickets and pages, and creating the sample |
+| `src/claims/` | Reviews from live data, drafts, evidence and approval |
+| `src/sample/` | The made-up contract, tickets and invoices |
+| `src/actions.js` | What the agent and MCP clients can call |
+| `src/resolvers.js` | What the pages can call |
+| `static/app/` | The screens |
+| `test/` | Engine, specification, fuzz and app tests |
+| `bench/` | The generator, answer key, both comparison calculators and every saved run |
+| `examples/` | A contract table and invoice to try |
+| `skills/recourse/` | Instructions for MCP clients |
+| `scripts/` | The page build, and browser checks and screenshots for development |
+| `docs/` | The specification, test plan, reconciliation, app design, scopes, deploying and guides |
+| `.github/workflows/` | The automatic checks |
