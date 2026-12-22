@@ -1,0 +1,11 @@
+{
+  "name": "recoverable",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Finds the service credits an IT supplier owes under its contract, shows the evidence, and drafts a claim for a person to approve.",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "bench": "node bench/run.js"
+  }
+}
