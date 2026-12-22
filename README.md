@@ -109,7 +109,7 @@ The MCP tools are off until a site or organisation administrator turns them on. 
 
 Every call to Jira and Confluence is made as the signed-in person, so Recourse can read only the tickets and pages that person can open. The confirmed terms and amounts are shown to people who can open the contract page, and to administrators of the Jira project. The sample is shown to everyone in the project.
 
-The app sends nothing outside Atlassian and asks for no admin or delete scope. If an administrator turns on the MCP tools, a client that someone connects receives the answers it asks for.
+The app sends nothing outside Atlassian and asks for no admin or delete scope. If an administrator turns on the MCP tools, a client that someone connects receives the answers it asks for. The [privacy policy](docs/PRIVACY.md) says what is kept.
 
 | Scope | Why |
 |---|---|
