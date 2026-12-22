@@ -8,9 +8,9 @@ You need an Atlassian Cloud site with Jira and Confluence where you can install 
 
 | Tried on a live Atlassian site | Not tried on a live site |
 |---|---|
-| Loading the sample data | Approving a claim and the steps after it |
+| Loading the sample data | Marking a claim as sent, recovered or disputed |
 | The January 2026 figures | Your own contract and invoice |
-| Preparing a draft claim | |
+| Preparing a draft claim and approving it | |
 | The agent, and its refusal to approve | |
 | The ticket panel | |
 | The MCP tools from an outside client, which had no tool to approve with | |

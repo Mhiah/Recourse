@@ -179,7 +179,7 @@ Each benchmark run writes its result to `bench/results/`. To try other random ca
 **What has been tried**
 
 - All data so far is made up. Recourse has not been used with a real supplier's contract or invoice.
-- On a live Atlassian site we have tried the sample load, the January figures, a draft claim, the agent and its refusal to approve, the ticket panel, and the MCP tools from an outside client. Nothing else has been tried on a live site, including approving a claim.
+- On a live Atlassian site we have tried the sample load, the January figures, a draft claim, approving a claim, the agent and its refusal to approve, the ticket panel, and the MCP tools from an outside client. Nothing else has been tried on a live site, such as marking a claim as sent or measuring real tickets against a real contract.
 
 **Evidence and results**
 
