@@ -68,7 +68,7 @@ export function monthStrip({ review, versions, onPick }) {
   const kinds = new Set(marks.map((m) => m.kind));
   const dates = (s) => (s.first === s.last ? `on ${s.first}` : `from ${s.first} to ${s.last}`);
   const unnamed = h('span', { hidden: true }, ' The white line is the contract limit.');
-  const how = h('p', { class: 'how' }, !marks.length ? '' : crowded ? 'Each bar is one day. It shows the longest ticket against its own time limit, and misses have their own bars.' : 'Each bar is one ticket, measured against its own time limit.',
+  const how = h('p', { class: 'how' }, !marks.length ? '' : crowded ? 'Each bar is one day. It shows the longest ticket against its own time limit, and misses have their own bars.' : 'Each bar is one ticket checked against one target, as a share of its time limit.',
     unnamed, suspensions.map((s) => ` Credits were suspended ${dates(s)}, under clause ${s.clause}.`));
   const legend = h('details', { class: 'fold' }, h('summary', null, 'What the marks mean'), h('ul', { class: 'keys', role: 'list' },
     key('met', 'Time used'), kinds.has('missed') && key('missed', 'Past the limit'), kinds.has('excused') && key('excused', 'Past it while credits were suspended'),

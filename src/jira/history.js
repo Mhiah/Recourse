@@ -2,6 +2,8 @@
 
 const CATEGORY = { new: "new", indeterminate: "in_progress", done: "resolved" };
 const WAITING = /\b(wait\w*|await\w*|pending)\b.*\b(customer|client|reporter)\b/i;
+// Jira files this first status of a service request under "In progress", but nobody has answered yet.
+const UNANSWERED = /\bwait\w*\b.*\bsupport\b/i;
 const RCA_LABELS = { "rca-delivered": "rca_delivered", "rca-not-delivered": "rca_not_delivered" };
 
 /** Jira priority name to P1..P4, or null when the name says nothing about severity. */
@@ -19,7 +21,9 @@ export function priorityOf(name) {
 /** Status to the engine's four states, or null when its category is not known. */
 export function stateOf(status) {
   const state = CATEGORY[status?.category] ?? null;
-  return state && state !== "resolved" && WAITING.test(status.name) ? "waiting_customer" : state;
+  if (!state || state === "resolved") return state;
+  if (WAITING.test(status.name)) return "waiting_customer";
+  return UNANSWERED.test(status.name) ? "new" : state;
 }
 
 /** Bulk history gives epoch numbers and other endpoints give text. Returns milliseconds or NaN. */

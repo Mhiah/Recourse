@@ -4,6 +4,7 @@ import { PRIORITIES, STATUSES, world } from "./fakes.js";
 import { instantOf, priorityOf, stateOf, toTicket } from "../../src/jira/history.js";
 import { contractDocument } from "../../src/confluence/adf.js";
 import { VERSIONS, contractRows } from "../../src/sample/data.js";
+import { measureTicket } from "../../src/engine/clocks.js";
 
 const [HIGHEST, HIGH] = PRIORITIES;
 const [TODO, DOING, WAITING, DONE] = STATUSES;
@@ -27,7 +28,20 @@ test("priority and status names", () => {
   assert.deepEqual([
     stateOf({ name: "Waiting for customer", category: "indeterminate" }), stateOf({ name: "Pending client reply", category: "new" }),
     stateOf({ name: "Waiting for support", category: "indeterminate" }), stateOf({ name: "Closed, awaiting customer", category: "done" }), stateOf({ name: "Odd", category: "undefined" }), stateOf(undefined),
-  ], ["waiting_customer", "waiting_customer", "in_progress", "resolved", null, null]);
+  ], ["waiting_customer", "waiting_customer", "new", "resolved", null, null]);
+});
+
+test("a service request waiting for support has not been answered yet", () => {
+  const SUPPORT = { id: "90", name: "Waiting for support" };
+  const known = new Map([...statuses, ["90", { name: "Waiting for support", category: "indeterminate" }]]);
+  const issue = { key: "SUP-1", fields: { summary: "x", created: "2026-01-05T09:00:00.000+0000", status: DONE, priority: HIGHEST, labels: [] } };
+  const ticket = toTicket(issue, [
+    change("2026-01-05T19:00:00Z", "status", SUPPORT, DOING), change("2026-01-05T20:00:00Z", "status", DOING, SUPPORT), change("2026-01-05T21:00:00Z", "status", SUPPORT, DONE),
+  ], known, true);
+  assert.deepEqual([ticket.initialStatus, ticket.historyComplete, ticket.events.map((e) => e.to)], ["new", true, ["in_progress", "new", "resolved"]]);
+  const measured = Object.fromEntries(measureTicket(ticket, VERSIONS, "2026-02-10T00:00:00.000Z").map((m) => [m.ruleId, m]));
+  assert.deepEqual([measured.P1_RESPONSE.outcome, measured.P1_RESPONSE.usedMinutes], ["FAILED", 600], "the first move away is the answer");
+  assert.deepEqual([measured.P1_RESOLUTION.outcome, measured.P1_RESOLUTION.usedMinutes], ["FAILED", 720], "going back to it does not stop the clock");
 });
 
 test("times come as seconds, milliseconds or text", () => {

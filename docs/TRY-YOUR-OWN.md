@@ -19,7 +19,7 @@ The example contract uses UTC. The month starts and ends at midnight UTC, not at
 
 Do not load the sample data in this project. Recourse keeps sample and real contracts apart: once you confirm a real contract, the sample cannot be loaded there.
 
-Do not use a service project for this first try. Its new requests may start in a status such as "Waiting for support". If Jira files that status under In progress, the ticket counts as answered the moment it is created.
+Do not use a service project for this first try. Its new requests may start in a status that Jira files under In progress, and the ticket then counts as answered the moment it is created. Only "Waiting for support" is known to mean not answered yet.
 
 ## 2. Put the contract in Confluence
 

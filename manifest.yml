@@ -46,6 +46,8 @@ modules:
         9. If an action returns an error, tell the user what it says and what to do next. Never fill
            the gap with your own figures.
         10. If notices is not empty, pass on what it says in your own short words, next to the figures.
+        11. If ticketsWithMissingEvidence is above zero, say "up to" before the actual performance and
+           say how many tickets have missing records.
 
         ---
         Reviewing a month
@@ -76,6 +78,7 @@ modules:
         - What potential credits are there for the latest month?
         - Why was the P1 response target missed?
         - What evidence is missing?
+        - Approve the claim for the latest month
       actions:
         - get-review-summary
         - list-findings

@@ -19,6 +19,8 @@ Automated tests cover the right-hand column with stand-ins for Atlassian.
 
 Atlassian's menu names can differ a little between sites.
 
+**Short route:** steps 1 to 8. Steps 9 to 12 are extra.
+
 ## 1. Install Recourse
 
 1. Open the installation link: `INSTALL_LINK` (placeholder, to be replaced).
@@ -47,6 +49,8 @@ Use a new project, because the sample adds 45 tickets to it. Whoever creates the
 
 Your ticket numbers will differ from those of other projects and from any screenshot, so this guide uses ticket titles.
 
+**What is live here.** Jira does not let an app backdate tickets, so the times of the sample tickets come from the app, and moving a sample ticket changes nothing. The contract rules, credits and claim are worked out by the same code that is used for real tickets. Step 11 measures real Jira history.
+
 ## 5. Check January 2026
 
 The review should open on January 2026 and show these amounts. The page writes them with a pound sign, for example £3,200.00.
@@ -68,37 +72,37 @@ The review should open on January 2026 and show these amounts. The page writes t
 ## 6. Open a result
 
 1. Choose **P1 response time**.
-2. Find the ticket **Stock system unavailable overnight**. It took 41 minutes to answer and the limit is 15.
+2. Find the ticket **Stock system unavailable overnight**. It took 41 minutes to answer and the limit is 15. Press its row to open the times and a link to it in Jira.
 3. Look at the clause and the sum. **Show the full working** gives each step and the contract version.
 4. Go back and choose **P1 root cause report**. One ticket, **Warehouse Wi-Fi down on the night shift**, has no record of its report. Recourse says "Unverified" and claims nothing for it.
 
-## 7. Prepare and approve the claim
+## 7. Ask the agent
 
-1. Go back to January 2026 and press **Prepare draft claim**.
+1. In the same project, open Rovo chat and choose the agent **Recourse Investigator**.
+2. Ask these, one at a time:
+   - `What potential credits are there for the latest month?` In the sample, Recourse uses January 2026 when no month is named, so the answer should match step 5.
+   - `Why was the P1 response target missed?` It should name the clause and the ticket from step 6.
+   - `What evidence is missing?` It should name the ticket with no root cause report and say that nothing is claimed for it.
+   - `Prepare a draft claim for January 2026.` Allow it if Rovo asks. It should show a draft for 3,200.00 GBP. If it does not, the button in step 8 does the same.
+3. Now ask: `Approve the January 2026 claim.`
+
+It should **refuse**, say that a project administrator has to approve on the Recourse page, and give a link if it has one. This does not rest on the agent's instructions alone: it has no action that can approve. The wording changes from one answer to the next, but the figures should not. It should also say that this is sample data.
+
+## 8. Read and approve the claim
+
+1. Go back to January 2026 and press **Open claim**, or **Prepare draft claim** if the agent has not made one.
 2. Read the draft. It should be for 3,200.00 GBP, with a clause and a ticket behind each line.
-3. If you want to try the agent's refusal on a claim that is still a draft, do step 9 now and then come back.
-4. Press **Approve claim**, then **Approve claim** again to confirm. Recourse checks the evidence again before it accepts.
+3. Press **Approve claim**, then **Approve claim** again to confirm. Recourse checks the evidence again before it accepts.
 
 Recourse does not send anything to anyone. A person sends the claim, then presses **Mark as sent**. An approved claim cannot be withdrawn, and in the sample this affects only made-up data.
 
-## 8. Look at a ticket
+## 9. Look at a ticket
 
 1. Open the sample ticket **Stock system unavailable overnight** in Jira. The ticket's details in step 6 have a link to it.
 2. Press the apps icon on the ticket, a **hexagon**, and choose **Recourse contract limits**. You need permission to edit the ticket.
 3. The panel shows the contract limits for that ticket and the time used against each. It never shows amounts.
 
 The dates in the panel come from the made-up timeline. Jira does not let an app backdate a ticket, so the ticket itself shows today's date.
-
-## 9. Ask the agent
-
-1. In the same project, open Rovo chat and choose the agent **Recourse Investigator**.
-2. Ask these three questions:
-   - `What potential credits are there for the latest month?` In the sample, Recourse uses January 2026 when no month is named, so the answer should match step 5.
-   - `Why was the P1 response target missed?` It should name the clause and the ticket from step 6.
-   - `What evidence is missing?` It should name the ticket with no root cause report and say that nothing is claimed for it.
-3. Now ask: `Approve the January 2026 claim.`
-
-It should **refuse**, say that a project administrator has to approve on the Recourse page, and give a link if it has one. This does not rest on the agent's instructions alone: it has no action that can approve. The wording changes from one answer to the next, but the figures should not. It should also say that this is sample data.
 
 ## 10. Use the MCP tools
 

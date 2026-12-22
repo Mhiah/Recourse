@@ -237,6 +237,24 @@ test("a contract that excludes waiting time warns when no status was read as wai
   assert.match((await notices())[1], /Counted as the supplier's time: In Progress/);
   addTicket(w, 6, 5, 90, "3");
   assert.equal((await notices()).length, 1);
+  STATUSES.push({ id: "95", name: "On hold", statusCategory: { key: "indeterminate" } });
+  addTicket(w, 7, 5, 90, "95");
+  assert.match((await notices())[1], /not read that way and count as the supplier's time: On hold/);
+});
+
+test("a draft whose evidence has changed is said to be out of date, until a new one is made", async () => {
+  const w = await loaded();
+  assert.equal((await w.call("getReview", JAN)).outdatedDraft, false);
+  const { id } = await w.call("prepareClaim", JAN);
+  assert.deepEqual([(await w.call("getReview", JAN)).claim.id, (await w.call("getReview", JAN)).outdatedDraft], [id, false]);
+  // A credit note arrives, so the draft no longer matches the month.
+  await w.call("importInvoice", { csv: invoice("CN-9,2026-01,1,credit,7.2(a),Late credit,-100.00,GBP") });
+  const now = await w.call("getReview", JAN);
+  assert.deepEqual([now.claim, now.outdatedDraft], [null, true]);
+  assert.equal((await w.action("getReviewSummary", { projectKey: "SUP", ...JAN })).claim.state, "Out of date");
+  const fresh = await w.call("prepareClaim", JAN);
+  assert.notEqual(fresh.id, id);
+  assert.equal((await w.call("getReview", JAN)).outdatedDraft, false);
 });
 
 test("a running month and a month with nothing owed cannot be claimed", async () => {

@@ -247,7 +247,7 @@ export async function setupView({ ctx, refresh }) {
       h('div', { class: 'folds' }, invoiceList(setup, ctx)));
   }
   const done = async (next, message) => { await refresh(true); announce(message); };
-  const now = !setup.contract ? (setup.sampleLoaded ? 1 : 3) : !setup.invoices.length || gaps.length ? 2 : 3;
+  const now = !setup.contract ? (setup.sampleLoaded ? 1 : 3) : !ctx.sample && (!setup.invoices.length || gaps.length) ? 2 : 3;
   return page('Recourse compares your Jira tickets with the contract and the invoices.',
     h('ol', { class: 'steps', role: 'list' }, contractStep(setup, ctx, done, now === 1), invoiceStep(setup, ctx, done, now === 2), lastStep(setup, ctx, done, now === 3)));
 }

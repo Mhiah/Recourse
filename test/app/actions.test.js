@@ -79,6 +79,7 @@ test("explaining a finding gives the clause, the contract version and the ticket
   assert.deepEqual([out.finding.rule, out.finding.clause, out.finding.contractVersion], ["P1_RESPONSE", "7.2(a)", "Version 1"]);
   assert.equal(out.tickets[0].outcome, "FAILED");
   assert.equal(out.tickets[0].key, out.tippingTicket);
+  assert.equal(out.contractPageChangedSinceConfirmed, false, "the agent has to warn about this in every answer");
   assert.ok(out.calculation.length > 3);
   assert.equal((await w.action("explainFinding", { ...JAN, rule: "constructor" })).error.code, "BAD_RULE");
   const february = await w.action("listFindings", { projectKey: "SUP", month: "2026-02" });

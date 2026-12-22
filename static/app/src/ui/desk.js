@@ -24,12 +24,13 @@ function monthPicker(months, month) {
 
 function sums({ totals, findings, currency }, invoice) {
   const open = findings.filter(isClaimable).length;
+  const missed = open + findings.filter((f) => f.result === 'ALREADY_CREDITED').length;
   const amount = money(totals.outstandingCents, currency);
   const doubt = findings.filter((f) => f.result === 'UNVERIFIED').length;
   const line = (cents, words) => cents > 0 && h('li', null, h('b', null, money(cents, currency)), ` ${words}`);
   return h('div', { class: 'sums' },
     h('p', { class: `big${totals.outstandingCents > 0 ? '' : ' big-none'}` }, h('span', null, 'potential credits'), put(h('strong', null, amount), lengthOf(amount))),
-    h('p', { class: 'sums-say' }, open > 0 ? `${open} missed target${open === 1 ? ' is' : 's are'} not fully credited.`
+    h('p', { class: 'sums-say' }, open > 0 ? `${missed > open ? `${open} of ${missed} missed targets` : `${open} missed target${open === 1 ? '' : 's'}`} ${open === 1 ? 'is' : 'are'} not fully credited.`
       : doubt > 0 ? `${doubt} target${doubt === 1 ? '' : 's'} cannot be verified yet.` : 'No missed target is waiting for a credit.'),
     h('ul', { class: 'also', role: 'list' },
       line(totals.alreadyCreditedCents, invoice ? `already credited on ${invoice.id}` : 'already credited'),
@@ -125,7 +126,7 @@ async function load(month) {
 export async function deskView({ ctx, params, step }) {
   if (!ctx.months?.length && step === 'list') {
     return { title: 'Monthly review', node: emptyState('No months to review yet',
-      'Recourse needs a confirmed contract and some Jira tickets before it can compare anything.',
+      'Load sample data in Setup to see a finished month, or confirm your own contract there.',
       h('a', { class: 'btn btn-mark', href: '#/setup' }, 'Go to setup')) };
   }
   const id = step === 'evidence' ? params.join('/') : null;

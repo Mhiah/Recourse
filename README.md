@@ -4,22 +4,25 @@ Recourse is an app for Jira and Confluence that compares an IT supplier's contra
 
 It is built on Atlassian Forge and entered in Codegeist 2026, Apps for Business Teams.
 
+![The January 2026 review: £3,200.00 in potential credits, with each ticket against its contract limit](docs/images/review.png)
+
+*Sample data about made-up companies.*
+
 - **Install it:** `INSTALL_LINK` (placeholder, to be replaced with the installation link)
 - **Watch the video:** `VIDEO_LINK` (placeholder, to be replaced with the video link)
 - **Step by step for judges:** [docs/JUDGES.md](docs/JUDGES.md)
 
 ## Main result
 
-We generated 5,000 months of supplier tickets, contracts and invoices, each with an answer key. Recourse and two simpler calculators then worked out the claim for every month.
+These are made-up months, and we wrote the two comparison calculators ourselves. We generated 5,000 months of supplier tickets, contracts and invoices, each with an answer key. Recourse and the two calculators then worked out the claim for every month.
 
 | 5,000 months, 95,384 tickets | Recourse | Simple calculator | Careful calculator |
 |---|---:|---:|---:|
 | Months where it claimed too much | **0** | 4,451 | 2,618 |
 | Months where it claimed too little | **0** | 36 | 63 |
-| Total of all money errors, see note | **0.00** | 10,000,183.81 | 5,038,237.85 |
 | Wrong results, out of 24,938 | **0** | 16,265 | 13,095 |
 
-Source: [bench/results/final-strict.json](bench/results/final-strict.json), seeds 900001 to 905000. The file calls the three columns `engine`, `control` and `strongerControl`. The correct claims add up to 2,729,280.71. Contracts are in US dollars, euros or pounds, and the money totals add them without conversion, so use them only to compare the columns.
+Source: [bench/results/final-strict.json](bench/results/final-strict.json), seeds 900001 to 905000. The file calls the three columns `engine`, `control` and `strongerControl`.
 
 - The **simple calculator** is our idea of a basic spreadsheet. It uses only the latest contract version, does not pause for time spent waiting on the customer, ignores periods when credits are suspended, ignores credits already on the invoice and treats missing records as failures.
 - The **careful calculator** is the fairer comparison. It subtracts the credits on the invoice, claims nothing when there is no invoice and leaves out tickets with missing records. It keeps the other three shortcuts.
@@ -53,15 +56,21 @@ A support contract often says how fast a supplier must answer and fix problems. 
 
 Checking this is slow work. The targets are in the contract, the times are in the tickets, and the credits already given are on the invoice. Someone has to bring the three together every month and allow for working hours, holidays, time spent waiting on the customer, contract changes and a monthly cap. If nobody checks, a credit that could have been claimed may never be asked for. Claiming too much is a problem too, because it damages trust with the supplier.
 
-**A public example.** On 30 January 2026 the FDIC Office of Inspector General published report [AUD-26-02](https://www.fdicoig.gov/sites/default/files/reports/2026-02/AUD-26-02%20Oversight%20of%20the%20Infrastructure%20Support%20Services%20Contract%20-%20REDACTED%20FINAL%20FOR%20PUBLICATION_V.5_.pdf) on the oversight of an IT support contract. It covers a $300 million agreement and gives an estimate of **$2,000,375 in potential service level credits**. The report says the amount is subject to review and approval, so it is an estimate and not a settled sum. The FDIC is a US government agency. It has no connection with Recourse, and we mention the report only because it describes this kind of problem.
+**A public example.** On 30 January 2026 the FDIC Office of Inspector General published report [AUD-26-02](https://www.fdicoig.gov/sites/default/files/reports/2026-02/AUD-26-02%20Oversight%20of%20the%20Infrastructure%20Support%20Services%20Contract%20-%20REDACTED%20FINAL%20FOR%20PUBLICATION_V.5_.pdf) on the oversight of an IT support contract. It covers a $300 million agreement. The auditors found that invoice charges and service level credits were not always checked, and the report gives an estimate of **$2,000,375 in potential service level credits**. The report says the amount is subject to review and approval, so it is an estimate and not a settled sum. The FDIC is a US government agency. It has no connection with Recourse, and we mention the report only because it describes this kind of problem.
+
+**Why not use SLA tracking?** SLA tracking tells you that a target was missed. Recourse goes on to the money: it applies the contract version in force, the credit percentage, the monthly cap and any suspension, takes off what the invoice already credited, and drafts the claim. It is for the person who checks a supplier's bill each month, such as a service or supplier manager.
 
 ## How it works
+
+![One result: the ticket that missed its limit, the clause, and the sum](docs/images/finding.png)
 
 1. **Contract.** An administrator writes the terms in a table on a Confluence page. Recourse reads the table, and the administrator checks and confirms it. Only confirmed terms are used. If the page changes later, Recourse says so.
 2. **Tickets.** Recourse reads the Jira tickets and their history: when each was opened, answered, paused and resolved, and at what priority.
 3. **Invoice.** The administrator imports the supplier's invoice as a CSV file, so credits already given are taken off.
 4. **Review.** For each month, Recourse shows every target with its clause, the actual performance, the tickets behind it and the calculation.
 5. **Claim.** Once the month has ended, someone prepares a draft claim. A project administrator reads it and approves it. Recourse then keeps the evidence with a SHA-256 fingerprint. Recourse never contacts the supplier: a person sends the claim and marks it as sent.
+
+**What is live in the sample.** Jira does not let an app backdate tickets, so the times of the sample tickets come from the app, and moving a sample ticket changes nothing. The sample's contract, credits and claim are still worked out by the same code that is used for real tickets. To see real Jira history measured, follow [docs/TRY-YOUR-OWN.md](docs/TRY-YOUR-OWN.md).
 
 It checks up to five targets: response and resolution for P1 and P2 tickets, and the root cause report for P1 tickets.
 
@@ -183,9 +192,9 @@ Each benchmark run writes its result to `bench/results/`. To try other random ca
 
 **Reading Jira**
 
-- **Waiting statuses are recognised from English names only**, such as "Waiting for customer". "On hold", or a name in another language, counts as the supplier's time, which could make a claim too high. Recourse shows a notice only if the contract excludes waiting time and no ticket was in a status it recognised.
+- **Waiting statuses are recognised from English names only**, such as "Waiting for customer". "On hold", or a name in another language, counts as the supplier's time, which could make a claim too high. If the contract excludes waiting time, Recourse shows a notice when it recognised no waiting status, or when a status name such as "On hold" or "Pending" was counted as the supplier's time.
 - Priorities are also recognised by name: P1 to P4, or English names such as Highest, Critical and High. A ticket with any other name counts as having evidence missing.
-- A reply means the first move to a status outside Jira's "To do" category. A comment does not count.
+- A reply means the first move to a status outside Jira's "To do" category. A comment does not count. "Waiting for support" counts as not answered yet.
 - Root cause reports are tracked with the labels `rca-delivered` and `rca-not-delivered`, which someone has to add.
 - A month with more than 1,000 matching tickets, or one that takes over about 20 seconds to read, gives an error and no figures.
 
@@ -199,6 +208,8 @@ Each benchmark run writes its result to `bench/results/`. To try other random ca
 **Claims**
 
 - **An approved claim cannot be withdrawn**, and each month can have only one approved claim.
+- The saved evidence cannot be viewed or exported yet. Only its fingerprint is shown.
+- The claim text names the clauses and tickets. The times are on the result page, not in the text.
 - The person who prepared a draft can also approve it, if they are a project administrator.
 - A claim cannot be drafted until the month has ended.
 - Recourse does not send the claim or collect the credit.

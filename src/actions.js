@@ -1,7 +1,7 @@
 // What the agent and MCP clients can call. Read only, apart from preparing a draft.
 // Approving, sending and changing setup are not imported here, directly or indirectly.
 import { requireView } from "./access.js";
-import { claimForReview, prepareClaim } from "./claims/drafts.js";
+import { claimForReview, hasOutdatedDraft, prepareClaim } from "./claims/drafts.js";
 import { liveReview, monthsFor } from "./claims/live.js";
 import { AppError, describeError, needsConsent } from "./errors.js";
 import { formatCents } from "./engine/index.js";
@@ -91,7 +91,8 @@ async function open(app, payload, who) {
     project, months, live, names, money: (cents) => `${formatCents(cents)} ${currency}`,
     header: {
       dataNotice: DATA_NOTE, notices: live.notices.map((n) => n.slice(0, 1000)), project: project.key, month: live.review.month, sampleData: live.sample, monthStillRunning: live.review.inProgress,
-      contractPageVersion: live.contract.pageVersion, openInJira: await app.pageUrl(project),
+      contractPageVersion: live.contract.pageVersion,
+      contractPageChangedSinceConfirmed: live.contractPage === "unknown" ? "could not be checked" : live.contractPage === "changed", openInJira: await app.pageUrl(project),
     },
   };
 }
@@ -100,15 +101,14 @@ async function getReviewSummary(app, payload, who) {
   const { live, months, money, names, header, project } = await open(app, payload, who);
   const { totals, findings, versionIds } = live.review;
   const claim = await claimForReview(app, project, live);
-  const page = live.contractPage;
   return {
     ...header, note: NOTE, monthsAvailable: months, contractVersions: versionIds.map((id) => names.get(id)),
-    contractPageChangedSinceConfirmed: page === "unknown" ? "could not be checked" : page === "changed",
     invoice: live.invoice ? short(live.invoice.id) : "none imported",
     potentialCredits: money(totals.outstandingCents), alreadyCredited: money(totals.alreadyCreditedCents),
     unverified: money(totals.unverifiedCents), suspended: money(totals.suspendedCents),
     results: findings.map((f) => ({ rule: f.ruleId, name: RULE_NAMES[f.ruleId], result: RESULTS[f.result], clause: short(f.clause) })),
-    claim: claim ? { state: claim.state, ...(claim.figuresChanged && { warning: "The figures for this month are now lower than the approved claim." }) } : null,
+    claim: claim ? { state: claim.state, ...(claim.figuresChanged && { warning: "The figures for this month are now lower than the approved claim." }) }
+      : await hasOutdatedDraft(app, project, live, claim) ? { state: "Out of date", warning: "The figures or evidence behind the draft for this month have changed. A new draft has to be prepared before anyone can approve it." } : null,
   };
 }
 

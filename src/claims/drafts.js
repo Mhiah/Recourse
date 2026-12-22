@@ -59,6 +59,13 @@ export async function claimForReview(app, project, live) {
   return { id: claim.id, state: claim.state, ...(changed && { figuresChanged: true }) };
 }
 
+/** True when a month has a draft that no longer counts, so that the page can say why it is not shown. */
+export async function hasOutdatedDraft(app, project, live, claim) {
+  if (claim || live.review.inProgress) return false;
+  const { slot } = buildEvidence(live);
+  return (await app.store.currentDrafts(project.id)).some((d) => d.slot === slot);
+}
+
 /**
  * Stops a claim that is higher only because the person cannot see some tickets. Jira does not
  * say when tickets are hidden, so this compares with what is known: the list of sample tickets,

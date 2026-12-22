@@ -80,6 +80,6 @@ export const pc = (n) => `${Math.round(n * 10000) / 100}%`;
 // scrolls and only bringing an element into view moves the reader.
 export const framed = window.parent !== window;
 export function toTop(el) {
-  if (framed) el.scrollIntoView({ block: 'start' });
+  if (framed) (document.getElementById('root') ?? el).scrollIntoView({ block: 'start' });
   else scrollTo(0, 0);
 }

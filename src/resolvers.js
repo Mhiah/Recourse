@@ -3,7 +3,7 @@
 import { permissionsFor, requireView } from "./access.js";
 import { AppError, describeError, needsConsent } from "./errors.js";
 import { changeClaim } from "./claims/approve.js";
-import { claimForReview, getClaim, listClaims, prepareClaim } from "./claims/drafts.js";
+import { claimForReview, getClaim, hasOutdatedDraft, listClaims, prepareClaim } from "./claims/drafts.js";
 import { issueLimits, liveReview, monthsFor, partiesFor } from "./claims/live.js";
 import { usesSample } from "./config.js";
 import { loadSample } from "./sample/load.js";
@@ -24,7 +24,8 @@ async function getReview(app, project, who, { month }) {
   const live = await liveReview(app, project, month, await requireView(app, who, project.id));
   const claim = await claimForReview(app, project, live);
   const { review, contract, invoice, sample, contractPage, notices } = live;
-  return { review, versions: contract.versions, invoice, claim, sample, contractPage, notices };
+  const outdatedDraft = await hasOutdatedDraft(app, project, live, claim);
+  return { review, versions: contract.versions, invoice, claim, outdatedDraft, sample, contractPage, notices };
 }
 
 async function getIssue(app, project, who, payload, extension) {

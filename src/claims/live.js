@@ -67,10 +67,14 @@ export const CLAIM_COVERAGE = "This claim counts only the tickets that the peopl
 
 // Time waiting on the customer is found by the name of a status. If the contract excludes that
 // time and no status was read that way, a person has to check.
+const PAUSE_LIKE = /hold|pending|wait|pause|block/i;
 function waitingNotice(versions, review, statuses) {
   if (!versions.some((v) => review.versionIds.includes(v.id) && v.pauseOnCustomerWait)) return [];
-  if (statuses.some((s) => s.state === "waiting_customer")) return [];
   const working = [...new Set(statuses.filter((s) => s.state === "in_progress").map((s) => s.name))].sort();
+  if (statuses.some((s) => s.state === "waiting_customer")) {
+    const unclear = working.filter((name) => PAUSE_LIKE.test(name));
+    return unclear.length ? [`The contract leaves out time spent waiting on the customer. These statuses were not read that way and count as the supplier's time: ${unclear.join(", ")}. If one of them means waiting on the customer, give it a name such as "Waiting for customer" in Jira before you claim.`] : [];
+  }
   if (!working.length) return [];
   return [`The contract leaves out time spent waiting on the customer, but none of these tickets was in a status read that way. Counted as the supplier's time: ${working.join(", ")}. If one of these means waiting on the customer, give it a name such as "Waiting for customer" in Jira before you claim.`];
 }
