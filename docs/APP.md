@@ -17,7 +17,7 @@ The engine (`src/engine`) decides every amount. This layer reads Jira and Conflu
 - If a ticket's full changelog cannot be read, `historyComplete` is false.
 
 ## Sample data
-Jira does not let an app backdate a ticket. Sample tickets carry their timeline in the issue property `recoverable.sample`. It is used only when the issue id is in the list this app stored when it created the samples. With the sample contract active only sample tickets are reviewed; with a real contract they are left out. Everything is labelled as sample data.
+Jira does not let an app backdate a ticket. Sample tickets carry their timeline in the issue property `recourse.sample`. It is used only when the issue id is in the list this app stored when it created the samples. With the sample contract active only sample tickets are reviewed; with a real contract they are left out. Everything is labelled as sample data.
 
 ## Contract
 Read from the Confluence page as `atlas_doc_format`, rows taken from every table whose header matches, parsed by the engine. The person confirms exactly what the server read: the server reads the page again and compares version and SHA-256 (of the page body) before saving. If the page has changed since, the review says so and keeps using the confirmed terms.
