@@ -36,6 +36,29 @@ Source: [bench/results/final-strict.json](bench/results/final-strict.json), seed
 - Zero differences means the calculation and the answer key agree on these months. A mistake that both share would not show. Reviewers found some of those by hand, and they were fixed.
 - The benchmark tests the calculation only. It does not test reading Jira, the contract table or the invoice file, or the wording of the claim.
 
+### Tested on real IT tickets
+
+The benchmark above uses made-up months, so the same calculation was also run on real ones: the [UCI incident event log](https://archive.ics.uci.edu/dataset/498/incident+management+process+enriched+event+log), with 24,918 anonymised incidents and 141,712 updates from an IT company's ServiceNow system.
+
+| Check on the real tickets | Result |
+|---|---|
+| Ticket results for March to May 2016, compared with a second calculation written separately in Python | **1,351 compared, 0 differences** |
+| Monthly results compared | **12 compared, 0 differences** |
+| Real tickets with updates missing from their log | 9,255 of 24,918 |
+| Amount claimed when those tickets are treated as incomplete | **0. Every target became "unverified"** |
+| Evidence removed at random from the real tickets, 600 monthly reviews | The claim never went up |
+
+**What this does not show.** Only the tickets are real. The dataset has no contract or invoice, so the made-up sample terms were applied, and the amounts say nothing about the company behind the data. The file was read directly, not through Jira. On its first run the Python check differed on 14 tickets. It had counted tickets that changed priority twice, against the written rule, so the check was corrected and the engine was not changed.
+
+The results are in [bench/results/real-tickets.json](bench/results/real-tickets.json). To repeat them, download the dataset and run:
+
+```
+node bench/real/run.js incident_event_log.csv out.json
+python3 bench/real/check.py incident_event_log.csv out.json
+```
+
+Data: Amaral, Fantinato and Peres, "Incident management process enriched event log", UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Priorities 1 and 2 were read as P1 and P2, and "Awaiting User Info" as waiting on the customer.
+
 ## For judges, start here
 
 | What to look at | Where | How to check it |

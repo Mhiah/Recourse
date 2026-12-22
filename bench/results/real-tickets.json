@@ -1,0 +1,448 @@
+{
+ "source": "UCI dataset 498, doi.org/10.24432/C57S4H, CC BY 4.0",
+ "contract": "made-up sample terms",
+ "incidents": 24918,
+ "updates": 141712,
+ "modes": {
+  "asLogged": {
+   "incompleteHistories": 0,
+   "months": {
+    "2016-03": {
+     "outstandingCents": 588000,
+     "unverifiedCents": 42000,
+     "findings": {
+      "P1_RESPONSE": {
+       "result": "CREDIT_DUE",
+       "reason": null,
+       "counts": {
+        "total": 91,
+        "met": 41,
+        "failed": 50,
+        "suspended": 0,
+        "unknown": 0
+       },
+       "dueCents": 210000,
+       "decisiveTicket": "INC0000771"
+      },
+      "P2_RESPONSE": {
+       "result": "CREDIT_DUE",
+       "reason": null,
+       "counts": {
+        "total": 151,
+        "met": 64,
+        "failed": 87,
+        "suspended": 0,
+        "unknown": 0
+       },
+       "dueCents": 84000,
+       "decisiveTicket": "INC0000645"
+      },
+      "P1_RESOLUTION": {
+       "result": "CREDIT_DUE",
+       "reason": null,
+       "counts": {
+        "total": 113,
+        "met": 22,
+        "failed": 91,
+        "suspended": 0,
+        "unknown": 0
+       },
+       "dueCents": 210000,
+       "decisiveTicket": "INC0001046"
+      },
+      "P2_RESOLUTION": {
+       "result": "CREDIT_DUE",
+       "reason": null,
+       "counts": {
+        "total": 134,
+        "met": 86,
+        "failed": 48,
+        "suspended": 0,
+        "unknown": 0
+       },
+       "dueCents": 84000,
+       "decisiveTicket": "INC0002341"
+      },
+      "RCA": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 22,
+        "met": 0,
+        "failed": 0,
+        "suspended": 0,
+        "unknown": 22
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      }
+     }
+    },
+    "2016-04": {
+     "outstandingCents": 588000,
+     "unverifiedCents": 42000,
+     "findings": {
+      "P1_RESPONSE": {
+       "result": "CREDIT_DUE",
+       "reason": null,
+       "counts": {
+        "total": 67,
+        "met": 16,
+        "failed": 51,
+        "suspended": 0,
+        "unknown": 0
+       },
+       "dueCents": 210000,
+       "decisiveTicket": "INC0015389"
+      },
+      "P2_RESPONSE": {
+       "result": "CREDIT_DUE",
+       "reason": null,
+       "counts": {
+        "total": 143,
+        "met": 72,
+        "failed": 71,
+        "suspended": 0,
+        "unknown": 0
+       },
+       "dueCents": 84000,
+       "decisiveTicket": "INC0017359"
+      },
+      "P1_RESOLUTION": {
+       "result": "CREDIT_DUE",
+       "reason": null,
+       "counts": {
+        "total": 84,
+        "met": 28,
+        "failed": 56,
+        "suspended": 0,
+        "unknown": 0
+       },
+       "dueCents": 210000,
+       "decisiveTicket": "INC0016449"
+      },
+      "P2_RESOLUTION": {
+       "result": "CREDIT_DUE",
+       "reason": null,
+       "counts": {
+        "total": 146,
+        "met": 91,
+        "failed": 55,
+        "suspended": 0,
+        "unknown": 0
+       },
+       "dueCents": 84000,
+       "decisiveTicket": "INC0021242"
+      },
+      "RCA": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 95,
+        "met": 0,
+        "failed": 0,
+        "suspended": 0,
+        "unknown": 95
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      }
+     }
+    },
+    "2016-05": {
+     "outstandingCents": 588000,
+     "unverifiedCents": 42000,
+     "findings": {
+      "P1_RESPONSE": {
+       "result": "CREDIT_DUE",
+       "reason": null,
+       "counts": {
+        "total": 86,
+        "met": 32,
+        "failed": 54,
+        "suspended": 0,
+        "unknown": 0
+       },
+       "dueCents": 210000,
+       "decisiveTicket": "INC0024576"
+      },
+      "P2_RESPONSE": {
+       "result": "CREDIT_DUE",
+       "reason": null,
+       "counts": {
+        "total": 117,
+        "met": 69,
+        "failed": 48,
+        "suspended": 0,
+        "unknown": 0
+       },
+       "dueCents": 84000,
+       "decisiveTicket": "INC0025724"
+      },
+      "P1_RESOLUTION": {
+       "result": "CREDIT_DUE",
+       "reason": null,
+       "counts": {
+        "total": 108,
+        "met": 25,
+        "failed": 83,
+        "suspended": 0,
+        "unknown": 0
+       },
+       "dueCents": 210000,
+       "decisiveTicket": "INC0025714"
+      },
+      "P2_RESOLUTION": {
+       "result": "CREDIT_DUE",
+       "reason": null,
+       "counts": {
+        "total": 111,
+        "met": 93,
+        "failed": 18,
+        "suspended": 0,
+        "unknown": 0
+       },
+       "dueCents": 84000,
+       "decisiveTicket": "INC0029379"
+      },
+      "RCA": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 92,
+        "met": 0,
+        "failed": 0,
+        "suspended": 0,
+        "unknown": 92
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      }
+     }
+    }
+   }
+  },
+  "strict": {
+   "incompleteHistories": 9255,
+   "months": {
+    "2016-03": {
+     "outstandingCents": 0,
+     "unverifiedCents": 630000,
+     "findings": {
+      "P1_RESPONSE": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 79,
+        "met": 22,
+        "failed": 20,
+        "suspended": 0,
+        "unknown": 37
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      },
+      "P2_RESPONSE": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 125,
+        "met": 26,
+        "failed": 38,
+        "suspended": 0,
+        "unknown": 61
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      },
+      "P1_RESOLUTION": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 82,
+        "met": 12,
+        "failed": 33,
+        "suspended": 0,
+        "unknown": 37
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      },
+      "P2_RESOLUTION": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 124,
+        "met": 57,
+        "failed": 6,
+        "suspended": 0,
+        "unknown": 61
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      },
+      "RCA": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 22,
+        "met": 0,
+        "failed": 0,
+        "suspended": 0,
+        "unknown": 22
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      }
+     }
+    },
+    "2016-04": {
+     "outstandingCents": 0,
+     "unverifiedCents": 630000,
+     "findings": {
+      "P1_RESPONSE": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 59,
+        "met": 8,
+        "failed": 29,
+        "suspended": 0,
+        "unknown": 22
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      },
+      "P2_RESPONSE": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 130,
+        "met": 32,
+        "failed": 39,
+        "suspended": 0,
+        "unknown": 59
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      },
+      "P1_RESOLUTION": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 57,
+        "met": 16,
+        "failed": 19,
+        "suspended": 0,
+        "unknown": 22
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      },
+      "P2_RESOLUTION": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 127,
+        "met": 63,
+        "failed": 5,
+        "suspended": 0,
+        "unknown": 59
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      },
+      "RCA": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 95,
+        "met": 0,
+        "failed": 0,
+        "suspended": 0,
+        "unknown": 95
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      }
+     }
+    },
+    "2016-05": {
+     "outstandingCents": 0,
+     "unverifiedCents": 630000,
+     "findings": {
+      "P1_RESPONSE": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 71,
+        "met": 17,
+        "failed": 28,
+        "suspended": 0,
+        "unknown": 26
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      },
+      "P2_RESPONSE": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 102,
+        "met": 42,
+        "failed": 23,
+        "suspended": 0,
+        "unknown": 37
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      },
+      "P1_RESOLUTION": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 78,
+        "met": 18,
+        "failed": 34,
+        "suspended": 0,
+        "unknown": 26
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      },
+      "P2_RESOLUTION": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 100,
+        "met": 60,
+        "failed": 3,
+        "suspended": 0,
+        "unknown": 37
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      },
+      "RCA": {
+       "result": "UNVERIFIED",
+       "reason": "EVIDENCE_MISSING",
+       "counts": {
+        "total": 92,
+        "met": 0,
+        "failed": 0,
+        "suspended": 0,
+        "unknown": 92
+       },
+       "dueCents": 0,
+       "decisiveTicket": null
+      }
+     }
+    }
+   }
+  }
+ },
+ "evidenceRemoval": {
+  "trials": 600,
+  "claimsRaised": 0
+ }
+}
