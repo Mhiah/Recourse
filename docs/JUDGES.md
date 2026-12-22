@@ -8,8 +8,9 @@ You need an Atlassian Cloud site with Jira and Confluence where you can install 
 
 | Tried on a live Atlassian site | Not tried on a live site |
 |---|---|
-| Loading the sample data | Marking a claim as sent, recovered or disputed |
-| The January 2026 figures | Your own contract and invoice |
+| Installing from the link on a new site | Marking a claim as sent, recovered or disputed |
+| Loading the sample data | Your own contract and invoice |
+| The January 2026 figures | |
 | Preparing a draft claim and approving it | |
 | The agent, and its refusal to approve | |
 | The ticket panel | |
@@ -27,7 +28,7 @@ Atlassian's menu names can differ a little between sites.
 2. Press **Get app**, then **Choose a site**, and pick your site. Jira is already included.
 3. Tick **Confluence** too, then scroll down and press **Install**. Both are needed, because the sample contract is a Confluence page.
 4. Wait for **Installation successful**. It can take about a minute. The page then stays open and does not say where to go next.
-5. **On a brand-new site**, open Confluence and create one space, with any name. New sites can start with none, and Recourse needs a space for the sample contract page.
+5. **On a brand-new site**, make one Confluence space, because a new site can start with none and the sample contract page needs one. Open `https://YOUR-SITE.atlassian.net/wiki/spaces`, press **Create a space**, type any name and press **Create space**.
 
 ## 2. Make a project
 
@@ -45,7 +46,7 @@ Use a new project, because the sample adds 45 tickets to it. Whoever creates the
 ## 4. Load the sample
 
 1. In Recourse, open **Setup**.
-2. Under **Or try sample data**, press **Load sample data** and keep the page open. It can take over a minute.
+2. Under **Or try sample data**, press **Load sample data** and keep the page open. It took about 25 seconds on a new site, and can take over a minute.
 3. If it stops partway, press the button again. It carries on from where it stopped.
 4. Press **Open monthly review**.
 
