@@ -52,13 +52,46 @@ Source: [bench/results/final-strict.json](bench/results/final-strict.json), seed
 
 ## The problem
 
-A support contract often says how fast a supplier must answer and fix problems. If the supplier misses those targets, the customer may be entitled to a service credit: money off the bill.
+You pay a company to look after your IT. The contract says that if your shop's order system goes down, they must answer within 15 minutes. One night they take 41. Your contract gives you money off that month's bill, called a **service credit**. Did anyone claim it?
 
-Checking this is slow work. The targets are in the contract, the times are in the tickets, and the credits already given are on the invoice. Someone has to bring the three together every month and allow for working hours, holidays, time spent waiting on the customer, contract changes and a monthly cap. If nobody checks, a credit that could have been claimed may never be asked for. Claiming too much is a problem too, because it damages trust with the supplier.
+Often nobody checks. The promise is in a contract, the delay is in a ticket, and the bill is with finance. Someone has to bring the three together every month and allow for working hours, holidays, time spent waiting on the customer, contract changes and a monthly cap. Claiming too much is a problem too, because it damages trust with the supplier.
 
-**A public example.** On 30 January 2026 the FDIC Office of Inspector General published report [AUD-26-02](https://www.fdicoig.gov/sites/default/files/reports/2026-02/AUD-26-02%20Oversight%20of%20the%20Infrastructure%20Support%20Services%20Contract%20-%20REDACTED%20FINAL%20FOR%20PUBLICATION_V.5_.pdf) on the oversight of an IT support contract. It covers a $300 million agreement. The auditors found that invoice charges and service level credits were not always checked, and the report gives an estimate of **$2,000,375 in potential service level credits**. The report says the amount is subject to review and approval, so it is an estimate and not a settled sum. The FDIC is a US government agency. It has no connection with Recourse, and we mention the report only because it describes this kind of problem.
+### This happens in real life
 
-**Why not use SLA tracking?** SLA tracking tells you that a target was missed. Recourse goes on to the money: it applies the contract version in force, the credit percentage, the monthly cap and any suspension, takes off what the invoice already credited, and drafts the claim. It is for the person who checks a supplier's bill each month, such as a service or supplier manager.
+Government auditors have found versions of this problem again and again:
+
+- **Virginia, 2019.** The state's IT agency had not penalised suppliers for missed targets, although its contracts let it collect penalties automatically. Suppliers missed 46 of the 116 targets they reported on, and sent no data for 141 of 257. Then the state began enforcing the contracts. Between August 2019 and June 2020 it charged **$5.5 million** in penalties. ([2019 report](https://rga.lis.virginia.gov/Published/2020/RD152), [2020 update](https://jlarc.virginia.gov/pdfs/reports/Rpt539-1.pdf))
+- **New York, 2019.** One year into a service desk contract, a change removed the service credits. The state lost its chance to pay less when certain targets were missed. ([Audit 2018-S-38](https://www.osc.ny.gov/state-agencies/audits/2019/09/16/oversight-information-technology-consultants-and-contract-staffing))
+- **Texas, 2019.** On a $371.6 million IT contract, the transport department relied on the supplier's own data to support payments and performance results. ([Report 19-024](https://sao.texas.gov/SAOReports/ReportNumber?id=19-024))
+- **FDIC, a US government agency, 2026.** On a $300 million agreement, auditors found that invoice charges and service level credits were not always checked. They estimated **$2,000,375** in potential credits, subject to review and approval, so it is not a settled sum. ([Report AUD-26-02](https://www.fdicoig.gov/reports-publications/audits-and-evaluations/oversight-infrastructure-support-services-contract))
+
+None of these organisations has any connection with Recourse, and we are not saying it would have recovered this money. They show that the problem is real, even for large organisations with auditors.
+
+### What Recourse does about it
+
+| What goes wrong | What Recourse does |
+|---|---|
+| Nobody compares the contract, tickets and bill | Checks all three together, month by month, inside Jira and Confluence |
+| The supplier marks its own work | Works from the ticket history in your own Jira |
+| The contract changes and people lose track | Uses the contract version that was in force at the time |
+| Records are missing | Marks the result "unverified", says what is missing and claims nothing for it |
+| The supplier already gave part of the credit | Takes it off, so nothing is claimed twice |
+| The delay was the customer's own | Pauses the clock while a ticket waits on the customer, if the contract allows it |
+
+### Who it helps
+
+- **The service manager**, who knows the supplier was late but has no time to prove it.
+- **The finance team**, who pay the invoice without seeing the tickets.
+- **The supplier**, who gets a fair claim with evidence it can check, not a guess.
+
+**Why not use SLA tracking?** SLA tracking tells you that a target was missed. Recourse goes on to the money: it applies the contract version in force, the credit percentage, the monthly cap and any suspension, takes off what the invoice already credited, and drafts the claim. 
+### One month, from start to finish
+
+The sample uses two made-up companies: Larkmere Foods, and its IT supplier, Tidewell IT.
+
+In January the stock system fails overnight. The supplier must answer in 15 minutes and takes 41. That puts the month below its target, so the contract gives 5% of the monthly fee: £2,100.00. Another fault takes too long to fix. That is worth £2,100.00 too, but the invoice already gives £1,000.00 back, so only £1,100.00 is left.
+
+Recourse shows **£3,200.00 in potential credits**, with the ticket and the clause behind each amount. Another £420.00 is unverified, because one report has no record of being delivered, and it is left out of the claim.
 
 ## How it works
 
