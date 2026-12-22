@@ -126,9 +126,10 @@ The app sends nothing outside Atlassian and asks for no admin or delete scope. I
 
 ### Install it
 
-1. Open the [installation link](https://developer.atlassian.com/console/install/97debad4-c6e7-4fd2-bcf5-ee0e92dbf7b9?signature=AYABeJYtxUhmW7IMYCCgkKtDZ9MAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBZHXEfrBrpCO0NeWISFaoYAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDJBj%2BeYzGroVNfMA8AIBEIA7piuLlhVLGz70poJJii9skgCZES9EZ%2FQUrvSy2socfURtylcOp%2F%2BJTzaRc8%2BRrzfMV%2FknwatBfMwyKpwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEKVtGgUCEc9VMNSyEaXrRBAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMhCA4dkPF%2F34tM7R%2BAgEQgDuAq13afMvPDNHvD8GRy3lzKso%2FSZaAURVXo9IayHNzr%2FZrrHUVW4%2BT%2BaYGgrhsLiUosvtgeYeN7E2LPAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAZGXDPB56mrvgLivUuIAQqMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyy7kA8AX52F0U9WyECARCAOwgjMyRM3VVYP3biT47L5i3yr146LdoW6%2BADOuLV7Z8yaqh0BdzVoM44kFWdJuswxp%2Bj%2BiZOBwealBHXAgAAAAAMAAAQAAAAAAAAAAAAAAAAABf2HSxIGKFK8axyfZDrbmT%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKDGbA8PpSy%2FbDoKiNI29YlbGAB7gycZrIrTCHmCPi5kW9Y6EjLtVJOPNPhc0Y1DxjuhaQ62RtEeSNcydGKC04pYQM%3D&product=jira&product=confluence) and install Recourse in **both Jira and Confluence** on the same site. Installing it in one does not connect the other.
-2. Open Recourse in a Jira project that you administer and allow access when asked.
-3. In **Setup**, press **Load sample data**. It adds 45 tickets, a contract page and invoices for a made-up company and its made-up supplier.
+1. Open the [installation link](https://developer.atlassian.com/console/install/97debad4-c6e7-4fd2-bcf5-ee0e92dbf7b9?signature=AYABeJYtxUhmW7IMYCCgkKtDZ9MAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBZHXEfrBrpCO0NeWISFaoYAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDJBj%2BeYzGroVNfMA8AIBEIA7piuLlhVLGz70poJJii9skgCZES9EZ%2FQUrvSy2socfURtylcOp%2F%2BJTzaRc8%2BRrzfMV%2FknwatBfMwyKpwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEKVtGgUCEc9VMNSyEaXrRBAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMhCA4dkPF%2F34tM7R%2BAgEQgDuAq13afMvPDNHvD8GRy3lzKso%2FSZaAURVXo9IayHNzr%2FZrrHUVW4%2BT%2BaYGgrhsLiUosvtgeYeN7E2LPAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAZGXDPB56mrvgLivUuIAQqMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyy7kA8AX52F0U9WyECARCAOwgjMyRM3VVYP3biT47L5i3yr146LdoW6%2BADOuLV7Z8yaqh0BdzVoM44kFWdJuswxp%2Bj%2BiZOBwealBHXAgAAAAAMAAAQAAAAAAAAAAAAAAAAABf2HSxIGKFK8axyfZDrbmT%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKDGbA8PpSy%2FbDoKiNI29YlbGAB7gycZrIrTCHmCPi5kW9Y6EjLtVJOPNPhc0Y1DxjuhaQ62RtEeSNcydGKC04pYQM%3D&product=jira&product=confluence) and install Recourse in **both Jira and Confluence** on the same site: pick the site, tick **Confluence**, then press **Install**.
+2. On a brand-new site, create one Confluence space with any name. The sample contract page needs somewhere to go.
+3. Open Recourse in a Jira project that you administer and allow access when asked.
+4. In **Setup**, press **Load sample data**. It adds 45 tickets, a contract page and invoices for a made-up company and its made-up supplier.
 
 [docs/JUDGES.md](docs/JUDGES.md) has the full steps and the figures to expect. To use your own terms, follow [docs/TRY-YOUR-OWN.md](docs/TRY-YOUR-OWN.md) in a different project, because sample and real data are never mixed.
 
@@ -137,8 +138,8 @@ The app sends nothing outside Atlassian and asks for no admin or delete scope. I
 You need Git and Node.js 24, the version Forge runs. No Atlassian account is needed for the tests and the benchmark.
 
 ```sh
-git clone https://github.com/Mhiah/recourse.git
-cd recourse
+git clone https://github.com/Mhiah/Recourse.git
+cd Recourse
 npm ci
 npm test
 ```
@@ -172,14 +173,14 @@ Use `npm run deploy`, not `forge deploy` by itself, because the page must be bui
 
 Each benchmark run writes its result to `bench/results/`. To try other random cases, set `FUZZ_SEED` or `FUZZ_RUNS` before the fuzz tests.
 
-[.github/workflows/ci.yml](.github/workflows/ci.yml) is set up to run the tests, a 1,000-month benchmark, the build, a manifest check, an npm audit and a Semgrep security scan on each push and pull request to `main`. The audit allows one known advisory in a package that `@forge/bridge` brings in. The reason is written in that file.
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs the tests, a 1,000-month benchmark, the build, a manifest check, an npm audit and a Semgrep security scan on each push and pull request to `main`. The audit allows one known advisory in a package that `@forge/bridge` brings in. The reason is written in that file.
 
 ## Known limits
 
 **What has been tried**
 
 - All data so far is made up. Recourse has not been used with a real supplier's contract or invoice.
-- On a live Atlassian site we have tried the sample load, the January figures, a draft claim, approving a claim, the agent and its refusal to approve, the ticket panel, and the MCP tools from an outside client. Nothing else has been tried on a live site, such as marking a claim as sent or measuring real tickets against a real contract.
+- On live Atlassian sites we have tried installing from the link on a new site, the sample load, the January figures, a draft claim, approving a claim, the agent and its refusal to approve, the ticket panel, and the MCP tools from an outside client. Nothing else has been tried on a live site, such as marking a claim as sent or measuring real tickets against a real contract.
 
 **Evidence and results**
 
