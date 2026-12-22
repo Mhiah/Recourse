@@ -24,8 +24,10 @@ Atlassian's menu names can differ a little between sites.
 ## 1. Install Recourse
 
 1. Open the [installation link](https://developer.atlassian.com/console/install/97debad4-c6e7-4fd2-bcf5-ee0e92dbf7b9?signature=AYABeJYtxUhmW7IMYCCgkKtDZ9MAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBZHXEfrBrpCO0NeWISFaoYAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDJBj%2BeYzGroVNfMA8AIBEIA7piuLlhVLGz70poJJii9skgCZES9EZ%2FQUrvSy2socfURtylcOp%2F%2BJTzaRc8%2BRrzfMV%2FknwatBfMwyKpwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEKVtGgUCEc9VMNSyEaXrRBAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMhCA4dkPF%2F34tM7R%2BAgEQgDuAq13afMvPDNHvD8GRy3lzKso%2FSZaAURVXo9IayHNzr%2FZrrHUVW4%2BT%2BaYGgrhsLiUosvtgeYeN7E2LPAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAZGXDPB56mrvgLivUuIAQqMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyy7kA8AX52F0U9WyECARCAOwgjMyRM3VVYP3biT47L5i3yr146LdoW6%2BADOuLV7Z8yaqh0BdzVoM44kFWdJuswxp%2Bj%2BiZOBwealBHXAgAAAAAMAAAQAAAAAAAAAAAAAAAAABf2HSxIGKFK8axyfZDrbmT%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKDGbA8PpSy%2FbDoKiNI29YlbGAB7gycZrIrTCHmCPi5kW9Y6EjLtVJOPNPhc0Y1DxjuhaQ62RtEeSNcydGKC04pYQM%3D&product=jira&product=confluence).
-2. Install it in **Jira**.
-3. Install it in **Confluence** on the **same site**. Both are needed, because the sample contract is a Confluence page. Installing in Jira does not connect Confluence.
+2. Press **Get app**, then **Choose a site**, and pick your site. Jira is already included.
+3. Tick **Confluence** too, then scroll down and press **Install**. Both are needed, because the sample contract is a Confluence page.
+4. Wait for **Installation successful**. It can take about a minute. The page then stays open and does not say where to go next.
+5. **On a brand-new site**, open Confluence and create one space, with any name. New sites can start with none, and Recourse needs a space for the sample contract page.
 
 ## 2. Make a project
 
@@ -36,8 +38,8 @@ Use a new project, because the sample adds 45 tickets to it. Whoever creates the
 
 ## 3. Open Recourse
 
-1. Open the project and press the **+** in the project's tabs.
-2. Choose **Recourse**. If Jira offers **Add to navigation**, choose it to keep Recourse in the tabs.
+1. Open the project and choose **Recourse** in its tabs. It may be under **More**, or under the **+**. If Jira offers **Add to navigation**, choose it to keep Recourse in the tabs.
+2. The first opening can stay blank for up to 20 seconds.
 3. Allow access if Jira asks. Recourse acts as you and sees only what you can see.
 
 ## 4. Load the sample
@@ -143,6 +145,7 @@ The last command works out the main result in the README again, in about half a 
 | What you see | What to do |
 |---|---|
 | Recourse is not in the project's list | Check that it is installed in Jira on this site, then reload |
+| The message says Recourse needs a Confluence space | Create a space in Confluence, then press **Load sample data** again |
 | The sample stops at the contract page | Check that Recourse is also installed in Confluence, and that you can create a page there |
 | "3 of 45 sample tickets are in place", or another count | Press **Load sample data** again |
 | "Only an administrator of this Jira project can change setup" | Use a project you created, or ask to be made its administrator |

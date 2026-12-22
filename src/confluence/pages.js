@@ -80,5 +80,5 @@ export async function createPage(app, who, title, doc) {
     if (made.ok) return String(made.data.id);
     if (!denied(made.status)) throw new AppError("UPSTREAM", `Confluence did not accept the sample contract page (status ${made.status}). Try again.`);
   }
-  throw new AppError("NO_SPACE", "There is no Confluence space where you can create a page. Ask for access to one, then try again.");
+  throw new AppError("NO_SPACE", "Recourse needs a Confluence space for the contract page. Create a space in Confluence, or ask for access to one, then try again.");
 }
