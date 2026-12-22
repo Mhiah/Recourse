@@ -41,13 +41,13 @@ export function draftClaim(review) {
   const text = [];
   if (!lineItems.length) text.push(`No service credits are outstanding for ${month}.`);
   else {
-    text.push(`Service credit claim for ${month}`, "", "Under the contract, the following service credits are due and have not been credited:", "");
+    text.push(`Service credit claim for ${month}`, "", "We believe the following service credits apply under the contract and do not appear in full on the invoice:", "");
     lineItems.forEach((l, i) => {
       text.push(`${i + 1}. ${RULE_NAMES[l.ruleId]}, clause ${l.clause}: ${formatCents(l.amountCents)} ${currency}`);
       for (const line of performanceLines(l)) text.push(`   ${line}`);
       text.push(`   Tickets that missed the limit: ${l.failedTickets.join(", ")}.`);
       if (l.creditedCents > 0) {
-        text.push(`   Credit due ${formatCents(l.dueCents)} ${currency}, less ${formatCents(l.creditedCents)} ${currency} already credited.`);
+        text.push(`   Credit calculated ${formatCents(l.dueCents)} ${currency}, less ${formatCents(l.creditedCents)} ${currency} already credited.`);
       }
     });
     text.push("", `Total claimed: ${formatCents(totalCents)} ${currency}`);

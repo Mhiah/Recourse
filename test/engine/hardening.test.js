@@ -122,13 +122,13 @@ test("the claim letter, word for word", () => {
   const claim = draftClaim(go(tickets, { versions: [version({ suspensions })], invoice: invoice(["P1-RESPONSE", -12345]) }));
   assert.equal(claim.text, [
     "Service credit claim for 2026-01", "",
-    "Under the contract, the following service credits are due and have not been credited:", "",
+    "We believe the following service credits apply under the contract and do not appear in full on the invoice:", "",
     "1. P1 response time, clause P1-RESPONSE: 376.55 GBP",
     "   Performance was 90.00% against a target of 95.00%: 2 of 20 tickets missed the limit.",
     "   Another 7 tickets missed it while credits were suspended. They are not claimed and are not counted as misses here.",
     "   Records are missing for 1 ticket. They are not counted as misses here.",
     "   Tickets that missed the limit: A-1, A-2.",
-    "   Credit due 500.00 GBP, less 123.45 GBP already credited.", "",
+    "   Credit calculated 500.00 GBP, less 123.45 GBP already credited.", "",
     "Total claimed: 376.55 GBP",
   ].join("\n"));
   assert.deepEqual(claim.lineItems[0].failedTickets, ["A-1", "A-2"]);
