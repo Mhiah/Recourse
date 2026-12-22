@@ -211,7 +211,7 @@ permissions:
     - read:space:confluence
     - search:confluence
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/97debad4-c6e7-4fd2-bcf5-ee0e92dbf7b9
   runtime:
     name: nodejs24.x
   compatibility:
