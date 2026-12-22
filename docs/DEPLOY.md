@@ -12,7 +12,7 @@ Do these in order, all for the same site.
 
 1. Open the project, then Apps > Recourse, and allow access when Jira asks.
 2. Open Setup and press "Load sample data". Do this well before showing the app. If it says that some tickets are in place, press again: it carries on from there.
-3. Open one sample ticket, choose Apps > Contract limits, then, as a Jira administrator, "Show for all work items" in the panel's menu. The panel does not show by itself, and only people who can edit a ticket can add it.
+3. Open one sample ticket, choose Apps > Recourse contract limits, then, as a Jira administrator, "Show for all work items" in the panel's menu. The panel does not show by itself, and only people who can edit a ticket can add it.
 4. Ask the agent for the latest month and compare the `openInJira` link with the address of the project page in the browser. The project type in the address is not documented, so check it for the type of project you use. If it differs, correct `HOME` in `src/forge.js`.
 
 ## Using the tools from an outside MCP client
